@@ -1983,6 +1983,7 @@ export default function QueryDataPage() {
   useDialog(isSettingsModalOpen, () => setIsSettingsModalOpen(false));
   useDialog(isLoginHistoryModalOpen, () => setIsLoginHistoryModalOpen(false));
   useDialog(isRoleModalOpen, () => setIsRoleModalOpen(false));
+  useDialog(isWebSourcePanelOpen, () => setIsWebSourcePanelOpen(false));
   const [roleActionType, setRoleActionType] = useState('add'); // 'add' or 'remove'
   const [selectedUserForRole, setSelectedUserForRole] = useState(null);
 
@@ -3195,7 +3196,7 @@ export default function QueryDataPage() {
           {/* Nút Tạo New Chat (Chỉ hiện text khi Open) */}
           <div
             className={`${styles.newChatBtn} ${isSidebarOpen ? styles.newChatBtnExpanded : styles.newChatBtnCollapsed} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
+            aria-label={isSidebarOpen ? undefined : 'Cuộc trò chuyện mới'} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
               closeAllOverlays({ closeAdmin: true });
               if (!isSidebarOpen) setIsSidebarOpen(true);
               setShowWelcome(true);
@@ -3231,7 +3232,7 @@ export default function QueryDataPage() {
           {(canRag || canUpload) && (
             <div
               className={`${styles.sectionTitle} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
+              aria-label={isSidebarOpen ? undefined : 'Thư mục File'} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 if (isFileActionLoading) {
                   toast.info('Đang xử lý tệp, vui lòng chờ hoàn tất.');
                   return;
@@ -3265,7 +3266,7 @@ export default function QueryDataPage() {
           {activeMode === "query" && canUpload && (
             <div
               className={`${styles.sectionTitle} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
+              aria-label={isSidebarOpen ? undefined : 'Quản lý Nguồn Web'} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 if (!isSidebarOpen) setIsSidebarOpen(true);
                 openWebSourceOverlay();
               }}
@@ -3332,7 +3333,7 @@ export default function QueryDataPage() {
           {/* SECTION: SESSION/LỊCH SỬ CHAT */}
           <div
             className={`${styles.sectionTitle} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
+            aria-label={isSidebarOpen ? undefined : 'Lịch sử chat'} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
               if (!isSidebarOpen) setIsSidebarOpen(true);
               setIsSessionSectionOpen(!isSessionSectionOpen);
             }}
@@ -4967,9 +4968,12 @@ export default function QueryDataPage() {
             justifyContent: 'center',
             padding: '20px',
           }}
-          role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setIsWebSourcePanelOpen(false)}
+          onClick={() => setIsWebSourcePanelOpen(false)}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Quản lý nguồn web"
             style={{
               width: 'min(1100px, 100%)',
               maxHeight: '85vh',

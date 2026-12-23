@@ -332,6 +332,7 @@ const ChatInput = ({ onSendMessage, onUpload, onRemoveAttachment, attachments = 
           )}
           <button
             className={styles.iconBtn}
+            aria-label="Gửi"
             onClick={handleSend}
             disabled={isLoading || (!input.trim() && attachments.length === 0) || (!canRag && activeMode === 'query')}
             style={{ 

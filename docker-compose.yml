@@ -52,6 +52,9 @@ services:
       POOL_MODE: transaction
       MAX_CLIENT_CONN: 2000
       DEFAULT_POOL_SIZE: 50
+      # PostgreSQL chạy lại thì nối lại sau khoảng 1 giây, mặc định của hai mục này là 15 giây
+      SERVER_LOGIN_RETRY: 1
+      DNS_NXDOMAIN_TTL: 1
       AUTH_TYPE: scram-sha-256
     depends_on:
       - postgres
