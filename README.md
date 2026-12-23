@@ -287,6 +287,16 @@ curl http://localhost:8007/v1/models
 curl http://localhost:3000/
 ```
 
+### Kiểm thử backend
+
+```bash
+cd backend
+python -m pip install -r requirements-dev.txt
+python -m pytest --cov
+```
+
+Bộ kiểm thử không cần Docker hay GPU: app chạy thật từ router tới database, còn PostgreSQL, Redis, Qdrant, MinIO và model được thay bằng bản chạy trong bộ nhớ.
+
 ### Validation trước khi push
 
 ```bash
@@ -305,7 +315,7 @@ cd frontend
 npm run lint
 ```
 
-CI strict trên GitHub còn chạy workflow lint, markdownlint, secret scan, backend quality, frontend quality và compose validate.
+CI strict trên GitHub còn chạy workflow lint, markdownlint, secret scan, backend tests, backend quality, frontend quality và compose validate.
 
 ## Cấu Trúc Repo
 

@@ -36,3 +36,8 @@ config/searxng/settings.runtime.yml
 prometheus-collector/venv/
 parse-data/venv/
 embedding/venv/
+
+# Kiểm thử
+.coverage
+htmlcov/
+.pytest_cache/

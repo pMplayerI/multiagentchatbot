@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from typing import List
 
-from auth.auth_middleware import require_roles, require_vllm_ready
+from auth.auth_middleware import require_roles, require_test_pages, require_vllm_ready
 from database.setup_postgres import get_db
 from database.table.table_postgres import Account
 from request.contract_request import (
@@ -102,13 +102,15 @@ async def create_contract_reasoning(
     )
 
 @router.get("/download-contract/{filename:path}")
-def download_file(
+async def download_file(
     filename: str,
+    db: Session = Depends(get_db),
     current_user: Account = Depends(require_roles(["create"])),
 ):
     """Download file hợp đồng đã tạo theo tên file."""
 
-    return download_contract(filename)
+    is_root = any(ar.role and ar.role.name == "root" for ar in current_user.account_roles)
+    return await download_contract(filename, db, str(current_user.id), is_root)
 
 
 @router.get("/load-template")
@@ -153,7 +155,7 @@ async def delete_contract(
 ):
     """Xóa hợp đồng theo ID."""
 
-    return await delete_contract_service(db, id)
+    return await delete_contract_service(db, id, str(current_user.id))
 
 
 
@@ -184,7 +186,12 @@ async def unpin_contract_session_path(
     )
 
 
-@router.get("/test-upload-multiple-templates", response_class=HTMLResponse)
+@router.get(
+    "/test-upload-multiple-templates",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    dependencies=[Depends(require_test_pages)],
+)
 def test_upload_multiple_templates_page():
     """Trang HTML test upload nhiều file template hợp đồng."""
 
@@ -293,7 +300,12 @@ def test_upload_multiple_templates_page():
     """
 
 
-@router.get("/test-create-contract", response_class=HTMLResponse)
+@router.get(
+    "/test-create-contract",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    dependencies=[Depends(require_test_pages)],
+)
 def test_create_contract_page():
     """Trang HTML test API create-contract-templated với SSE real-time."""
 

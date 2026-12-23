@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { pressOnEnter } from '../utils/a11y';
 import { 
     getMailConfigs, addMailConfig, updateMailConfig, deleteMailConfig,
     getPrompts, addPrompt, updatePrompt, deletePrompt 
@@ -111,7 +112,7 @@ export function MailServerManagement({ styles }) {
                                 <td>{c.from_name} &lt;{c.from_email}&gt;</td>
                                 <td>
                                     <span 
-                                        onClick={() => handleToggleActive(c)}
+                                        role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleActive(c)}
                                         style={{ 
                                             padding: '4px 8px', borderRadius: '4px', cursor: 'pointer',
                                             background: c.is_active ? '#10b981' : '#94a3b8', color: 'white', fontSize: '0.8rem'
@@ -139,30 +140,30 @@ export function MailServerManagement({ styles }) {
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             <div style={{ display: 'flex', gap: '12px' }}>
                                 <div style={{ flex: 3 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Host</label>
-                                    <input type="text" value={formData.host} onChange={e => setFormData({...formData, host: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="as-smtp-host-1" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Host</label>
+                                    <input id="as-smtp-host-1" type="text" value={formData.host} onChange={e => setFormData({...formData, host: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Port</label>
-                                    <input type="number" value={formData.port} onChange={e => setFormData({...formData, port: parseInt(e.target.value)})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="as-port-2" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Port</label>
+                                    <input id="as-port-2" type="number" value={formData.port} onChange={e => setFormData({...formData, port: parseInt(e.target.value)})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP User</label>
-                                <input type="text" value={formData.user} onChange={e => setFormData({...formData, user: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                <label htmlFor="as-smtp-user-3" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP User</label>
+                                <input id="as-smtp-user-3" type="text" value={formData.user} onChange={e => setFormData({...formData, user: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Password</label>
-                                <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required={!editingConfig} />
+                                <label htmlFor="as-smtp-password-4" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Password</label>
+                                <input id="as-smtp-password-4" type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required={!editingConfig} />
                             </div>
                             <div style={{ display: 'flex', gap: '12px' }}>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên hiển thị (From Name)</label>
-                                    <input type="text" value={formData.from_name} onChange={e => setFormData({...formData, from_name: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="as-ten-hien-thi-5" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên hiển thị (From Name)</label>
+                                    <input id="as-ten-hien-thi-5" type="text" value={formData.from_name} onChange={e => setFormData({...formData, from_name: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Email gửi (From Email)</label>
-                                    <input type="email" value={formData.from_email} onChange={e => setFormData({...formData, from_email: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="as-email-gui-6" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Email gửi (From Email)</label>
+                                    <input id="as-email-gui-6" type="email" value={formData.from_email} onChange={e => setFormData({...formData, from_email: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -303,8 +304,8 @@ export function PromptManagement({ styles }) {
                         <h4 style={{ margin: '0 0 20px 0' }}>{editingPrompt ? "Sửa Prompt" : "Thêm Prompt mới"}</h4>
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên định danh (VD: RAG_SYSTEM_PROMPT)</label>
-                                <input 
+                                <label htmlFor="as-ten-dinh-danh-7" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên định danh (VD: RAG_SYSTEM_PROMPT)</label>
+                                <input id="as-ten-dinh-danh-7"
                                     type="text" 
                                     value={formData.name} 
                                     onChange={e => setFormData({...formData, name: e.target.value})} 
@@ -315,12 +316,12 @@ export function PromptManagement({ styles }) {
                                 {editingPrompt && <small style={{ color: '#94a3b8' }}>Không thể đổi tên định danh sau khi tạo</small>}
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Mô tả ngắn</label>
-                                <input type="text" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} />
+                                <label htmlFor="as-mo-ta-ngan-8" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Mô tả ngắn</label>
+                                <input id="as-mo-ta-ngan-8" type="text" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} />
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Nội dung Prompt</label>
-                                <textarea 
+                                <label htmlFor="as-noi-dung-prompt-9" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Nội dung Prompt</label>
+                                <textarea id="as-noi-dung-prompt-9"
                                     value={formData.content} 
                                     onChange={e => setFormData({...formData, content: e.target.value})} 
                                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit', minHeight: '250px', fontFamily: 'monospace', fontSize: '0.9rem' }} 

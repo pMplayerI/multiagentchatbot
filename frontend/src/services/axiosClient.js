@@ -37,6 +37,7 @@ const isPublicRoute = () => {
     path.includes('/signin') ||
     path.includes('/signup') ||
     path.includes('/forgot-password') ||
+    path.includes('/reset-password') ||
     path.includes('/verify-email')
   );
 };

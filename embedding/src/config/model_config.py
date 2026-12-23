@@ -1,8 +1,8 @@
 """
 Module cấu hình và load 2 model AI lên GPU.
 
-- Qwen3-Embedding-0.6B: model embedding text → vector
-- bge-reranker-v2-m3: model reranking query-document pairs
+- llama-nemotron-embed-1b-v2: model embedding text → vector
+- llama-nemotron-rerank-1b-v2: model reranking query-document pairs
 
 Cả 2 model đều chạy fp16 trên CUDA để tối ưu VRAM và tốc độ.
 """
@@ -89,6 +89,7 @@ def load_reranker_model():
     try:
         tokenizer = AutoTokenizer.from_pretrained(
             RERANKER_MODEL_NAME,
+            padding_side="left",
             trust_remote_code=True
         )
         if tokenizer.pad_token is None:

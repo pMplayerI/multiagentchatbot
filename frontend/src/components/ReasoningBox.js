@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { pressOnEnter } from '../utils/a11y';
 
 const ReasoningBox = ({ title, sourceFiles, showLiveStatus = false }) => {
   const [expanded, setExpanded] = useState(false);
@@ -30,7 +31,7 @@ const ReasoningBox = ({ title, sourceFiles, showLiveStatus = false }) => {
       }}>
         {/* Header – always visible */}
         <div
-          onClick={() => setExpanded(v => !v)}
+          role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setExpanded(v => !v)}
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '8px 12px', cursor: 'pointer', userSelect: 'none',

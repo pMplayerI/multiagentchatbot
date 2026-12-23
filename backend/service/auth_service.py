@@ -34,7 +34,6 @@ from auth import (
     hash_password,
     verify_password,
     create_token,
-    generate_random_password,
     JWT_EXPIRE_DAYS,
 )
 from auth.email_utils import (
@@ -56,6 +55,9 @@ from database.table.table_postgres import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Giữ tham chiếu tới các task gửi thư cho tới khi xong
+_background_tasks: set = set()
 
 # --- Hằng số ---
 # Số lần sai tối đa trước khi bắt đầu khóa
@@ -133,9 +135,9 @@ def _hash_verification_token(raw_token: str) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
-async def _issue_email_verification_token(account_id: int, db) -> str:
+async def _issue_email_verification_token(account_id: int, db, purpose: str = "verify_email") -> str:
     """
-    Tạo token verify one-time cho account:
+    Tạo token one-time cho account, dùng để xác thực email hoặc đặt lại mật khẩu:
     - Revoke toàn bộ token chưa dùng trước đó.
     - Lưu HASH token + expires_at.
     - Trả raw token để gửi qua email.
@@ -148,7 +150,7 @@ async def _issue_email_verification_token(account_id: int, db) -> str:
     await db.execute(
         delete(EmailVerificationToken).where(
             EmailVerificationToken.account_id == account_id,
-            EmailVerificationToken.purpose == "verify_email",
+            EmailVerificationToken.purpose == purpose,
             EmailVerificationToken.used_at.is_(None),
         )
     )
@@ -156,7 +158,7 @@ async def _issue_email_verification_token(account_id: int, db) -> str:
     db.add(
         EmailVerificationToken(
             account_id=account_id,
-            purpose="verify_email",
+            purpose=purpose,
             token_hash=token_hash,
             expires_at=expires_at,
         )
@@ -215,7 +217,8 @@ async def register_service(email: str, password: str, name: str, db):
         raise HTTPException(status_code=409, detail="Email đã được sử dụng")
 
     # 3. Hash password
-    hashed = hash_password(password)
+    # bcrypt tốn khoảng 0,2 giây CPU, chạy ngoài event loop để không chặn request khác
+    hashed = await asyncio.to_thread(hash_password, password)
 
     # 4. Tạo account
     new_account = Account(
@@ -329,7 +332,7 @@ async def login_service(email: str, password: str, db, request: Request = None):
         account.locked_until = None
 
     # 4. Check password
-    if not verify_password(password, account.password_hash):
+    if not await asyncio.to_thread(verify_password, password, account.password_hash):
         account.failed_attempts += 1
 
         # Tính lockout nếu đủ ngưỡng
@@ -423,6 +426,9 @@ async def login_service(email: str, password: str, db, request: Request = None):
         except Exception as e:
             logger.warning("[AUTH] Không thể INCR session_ver: %s", e)
     access_token = create_token(account.id, roles, login_ip=client_ip, session_ver=session_ver)
+
+    # Sau khi UPDATE, updated_at do database tính nên phải đọc lại trước khi serialize
+    await db.refresh(account, ["updated_at"])
 
     # Tổng hợp login tracking info để trả về frontend
     login_tracking = {
@@ -626,16 +632,14 @@ async def verify_email_confirm_service(verification_token: str, db):
 # =============================================================================
 
 
+FORGOT_PASSWORD_MESSAGE = "Nếu email có trong hệ thống, link đặt lại mật khẩu đã được gửi. Vui lòng kiểm tra hộp thư."
+
+
 async def forgot_password_service(email: str, db):
     """
-    Reset mật khẩu: tạo password mới, gửi qua email.
+    Gửi link đặt lại mật khẩu. Mật khẩu cũ vẫn dùng được cho tới khi chủ email mở link.
 
-    Quy trình:
-        1. Tìm account theo email.
-        2. Generate random password (12 chars).
-        3. Hash và update vào DB.
-        4. Reset failed_attempts + locked_until.
-        5. Gửi email với password mới.
+    Câu trả lời giống nhau dù email có tồn tại hay không, để không dò được ai có tài khoản.
 
     Input:
         email (str): Email tài khoản.
@@ -643,37 +647,77 @@ async def forgot_password_service(email: str, db):
 
     Output:
         dict: {status, message}
-
-    Raises:
-        HTTPException 404: Email không tồn tại.
     """
 
-    result = await db.execute(
-        select(Account).where(Account.email == email)
-    )
+    result = await db.execute(select(Account).where(Account.email == email))
     account = result.scalars().first()
 
-    if not account:
+    if account:
+        token = await _issue_email_verification_token(account.id, db, purpose="reset_password")
+        mail_task = asyncio.create_task(send_reset_password_email(email, token))
+        _background_tasks.add(mail_task)
+        mail_task.add_done_callback(_background_tasks.discard)
+        logger.info("[AUTH] Gửi link đặt lại mật khẩu cho account_id=%d", account.id)
+
+    return {"status": 200, "message": FORGOT_PASSWORD_MESSAGE}
+
+
+async def reset_password_service(reset_token: str, new_password: str, db):
+    """
+    Đặt mật khẩu mới bằng token dùng một lần, rồi đăng xuất mọi phiên đang mở.
+
+    Input:
+        reset_token (str): Raw token nhận từ link email.
+        new_password (str): Mật khẩu mới.
+        db (AsyncSession): Database session.
+
+    Output:
+        dict: {status, message}
+
+    Raises:
+        HTTPException 400: Token sai, đã dùng, hết hạn, hoặc mật khẩu quá ngắn.
+    """
+
+    if len(new_password) < MIN_PASSWORD_LENGTH:
         raise HTTPException(
-            status_code=404, detail="Email không tồn tại trong hệ thống",
+            status_code=400,
+            detail=f"Mật khẩu phải có ít nhất {MIN_PASSWORD_LENGTH} ký tự",
         )
 
-    # Generate và update password mới
-    new_password = generate_random_password()
-    account.password_hash = hash_password(new_password)
+    now = datetime.now(timezone.utc)
+    # UPDATE có điều kiện: hai request dùng cùng một link thì chỉ một request thành công
+    used = await db.execute(
+        update(EmailVerificationToken)
+        .where(
+            EmailVerificationToken.token_hash == _hash_verification_token(reset_token.strip()),
+            EmailVerificationToken.purpose == "reset_password",
+            EmailVerificationToken.used_at.is_(None),
+            EmailVerificationToken.expires_at > now,
+        )
+        .values(used_at=now)
+        .returning(EmailVerificationToken.account_id)
+        .execution_options(synchronize_session=False)
+    )
+    account_id = used.scalar_one_or_none()
+    account = await db.get(Account, account_id) if account_id else None
+    if not account:
+        raise HTTPException(
+            status_code=400,
+            detail="Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+        )
+
+    account.password_hash = await asyncio.to_thread(hash_password, new_password)
     account.failed_attempts = 0
     account.locked_until = None
     await db.commit()
 
-    # Gửi email (non-blocking)
-    asyncio.create_task(send_reset_password_email(email, new_password))
+    try:
+        await redis_service.client.incr(f"session_ver:{account_id}")
+    except Exception as e:
+        logger.warning("[AUTH] Không thể đăng xuất các phiên cũ: %s", e)
 
-    logger.info("[AUTH] Reset password cho: %s", email)
-
-    return {
-        "status": 200,
-        "message": "Mật khẩu mới đã được gửi qua email.",
-    }
+    logger.info("[AUTH] Đã đặt lại mật khẩu cho account_id=%d", account_id)
+    return {"status": 200, "message": "Đã đặt mật khẩu mới. Vui lòng đăng nhập lại."}
 
 
 # =============================================================================
@@ -1156,7 +1200,7 @@ async def update_profile_service(
                 status_code=400,
                 detail=f"Mật khẩu phải có ít nhất {MIN_PASSWORD_LENGTH} ký tự",
             )
-        account.password_hash = hash_password(password)
+        account.password_hash = await asyncio.to_thread(hash_password, password)
 
     await db.commit()
 

@@ -1,6 +1,9 @@
 from typing import List, Optional, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_serializer
+
+# Các response dưới đây không trả lại mật khẩu, token hay API key đã lưu.
+# Khi sửa, frontend gửi trường trống nghĩa là giữ giá trị cũ.
 
 
 # --- Mail Server Config ---
@@ -29,6 +32,10 @@ class MailServerUpdate(BaseModel):
 class MailServerResponse(MailServerCreate):
     id: int
 
+    @field_serializer("password")
+    def _hide_password(self, value):
+        return ""
+
     class Config:
         from_attributes = True
 
@@ -48,6 +55,10 @@ class TelegramBotUpdate(BaseModel):
 
 class TelegramBotResponse(TelegramBotCreate):
     id: int
+
+    @field_serializer("bot_token")
+    def _hide_bot_token(self, value):
+        return "••••••••" if value else ""
 
     class Config:
         from_attributes = True
@@ -121,6 +132,10 @@ class LLMProviderUpdate(BaseModel):
 
 class LLMProviderResponse(LLMProviderCreate):
     id: int
+
+    @field_serializer("api_key")
+    def _hide_api_key(self, value):
+        return ""
 
     class Config:
         from_attributes = True

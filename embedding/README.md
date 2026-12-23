@@ -1,6 +1,6 @@
 # Embedding & Reranking Service
 
-API embedding text và reranking documents sử dụng **Qwen3-Embedding-0.6B** + **bge-reranker-v2-m3**, chạy GPU (CUDA) với fp16.
+API embedding text và reranking documents sử dụng **llama-nemotron-embed-1b-v2** + **llama-nemotron-rerank-1b-v2**, chạy GPU (CUDA) với fp16.
 
 ---
 
@@ -43,12 +43,14 @@ Base URL: `http://localhost:8006/api/v1`
 
 ### POST `/embed`
 
-Tạo embedding vectors cho danh sách text (tối đa 100).
+Tạo embedding vectors cho danh sách text (tối đa 1000).
+
+`input_type` là `query` cho câu hỏi và `passage` cho tài liệu (mặc định). Model được huấn luyện với hai vai trò này nên gửi sai sẽ làm kết quả tìm kém đi.
 
 ```bash
 curl -X POST http://localhost:8006/api/v1/embed \
   -H "Content-Type: application/json" \
-  -d '{"texts": ["Xin chào", "Hello world"]}'
+  -d '{"texts": ["Xin chào", "Hello world"], "input_type": "passage"}'
 ```
 
 Response:

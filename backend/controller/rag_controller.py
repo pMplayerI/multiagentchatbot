@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from unidecode import unidecode
 
-from auth.auth_middleware import require_roles, require_vllm_ready
+from auth.auth_middleware import require_roles, require_test_pages, require_vllm_ready
 from database.setup_postgres import get_db
 from database.setup_qdrant import qdrant_service
 from database.table.table_postgres import Account
@@ -61,7 +61,9 @@ async def check_rag_service():
 
 
 @router.get("/models")
-async def get_models():
+async def get_models(
+    current_user: Account = Depends(require_roles(["rag", "create"])),
+):
     """Lấy danh sách các model vLLM và API bên ngoài khả dụng."""
     from service.runtime_config_service import list_active_llm_model_items
     items = await list_active_llm_model_items()
@@ -104,7 +106,12 @@ async def rag_contract_fast_controller(
     return StreamingResponse(generator, media_type="text/event-stream")
 
 
-@router.get("/test-upload", response_class=HTMLResponse)
+@router.get(
+    "/test-upload",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    dependencies=[Depends(require_test_pages)],
+)
 async def test_upload_html():
     """
     Endpoint trả về trang HTML để test upload nhiều file.
@@ -238,7 +245,12 @@ async def test_upload_html():
     """
 
 
-@router.get("/test-rag-contract-fast", response_class=HTMLResponse)
+@router.get(
+    "/test-rag-contract-fast",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+    dependencies=[Depends(require_test_pages)],
+)
 async def test_rag_contract_fast_html():
     """
     Endpoint trả về trang HTML để test SSE streaming của rag-contract-fast.
@@ -800,7 +812,7 @@ async def pin_rag_session(
     current_user: Account = Depends(require_roles(["rag"])),
 ):
     """Ghim một session RAG."""
-    return await pin_session_service(db, id, pin=True)
+    return await pin_session_service(db, id, str(current_user.id), pin=True)
 
 
 @router.delete("/session/pin/{id}")
@@ -810,7 +822,7 @@ async def unpin_rag_session(
     current_user: Account = Depends(require_roles(["rag"])),
 ):
     """Bỏ ghim một session RAG."""
-    return await pin_session_service(db, id, pin=False)
+    return await pin_session_service(db, id, str(current_user.id), pin=False)
 
 
 @router.post("/session/path")
@@ -821,7 +833,7 @@ async def add_path_to_session(
     current_user: Account = Depends(require_roles(["rag"])),
 ):
     """Thêm một file_path vào session."""
-    return await add_path_to_session_service(db, session_id, path)
+    return await add_path_to_session_service(db, session_id, path, str(current_user.id))
 
 
 @router.delete("/session/path")
@@ -832,7 +844,7 @@ async def remove_path_from_session(
     current_user: Account = Depends(require_roles(["rag"])),
 ):
     """Xóa một file_path khỏi session."""
-    return await remove_path_from_session_service(db, session_id, path)
+    return await remove_path_from_session_service(db, session_id, path, str(current_user.id))
 
 
 @router.put("/session/rename")
@@ -842,7 +854,7 @@ async def rename_rag_session(
     current_user: Account = Depends(require_roles(["rag"])),
 ):
     """Đổi tên một session RAG."""
-    return await rename_sesion_service(db, request.session_id, request.new_name)
+    return await rename_sesion_service(db, request.session_id, request.new_name, str(current_user.id))
 
 
 @router.post("/session")

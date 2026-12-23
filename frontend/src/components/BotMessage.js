@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { dracula } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { normalizeApiUrl } from '../services/apiBase';
+import { pressOnEnter } from '../utils/a11y';
 
 const normalizeSourcesRaw = (raw = '') => {
   const text = String(raw || '');
@@ -170,7 +171,7 @@ const BotMessage = ({ content, downloadUrl }) => {
       {chips && chips.length > 0 && (
          <div style={{ marginTop: '4px' }}>
             <div
-              onClick={() => setShowSources(!showSources)}
+              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setShowSources(!showSources)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500, userSelect: 'none' }}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ transform: showSources ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.2s' }}>

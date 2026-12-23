@@ -2,8 +2,8 @@
 Entry point cho Embedding FastAPI server.
 
 Server cung cấp 2 endpoint:
-- /api/v1/embed: tạo embedding vectors (Qwen3-Embedding-0.6B)
-- /api/v1/rerank: xếp hạng documents (bge-reranker-v2-m3)
+- /api/v1/embed: tạo embedding vectors (llama-nemotron-embed-1b-v2)
+- /api/v1/rerank: xếp hạng documents (llama-nemotron-rerank-1b-v2)
 
 Cả 2 model chạy trên GPU với fp16 để tối ưu hiệu năng.
 """
@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 # --- Khởi tạo FastAPI app ---
 app = FastAPI(
     title="Embedding & Reranking Service",
-    description="API embedding (Qwen3) và reranking (BGE) trên GPU",
+    description="API embedding và reranking (NVIDIA Nemotron) trên GPU",
     version="1.0.0"
 )
 

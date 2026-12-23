@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import urllib.parse
+import uuid
 from datetime import datetime
 
 from fastapi import UploadFile, HTTPException
@@ -89,7 +90,10 @@ async def upload_template_service(file: UploadFile, db):
         HTTPException 400: Nếu file trùng tên hoặc workflow trả lỗi.
     """
 
-    filename = file.filename
+    # Chỉ giữ tên file: tên kèm "../" hay đường dẫn tuyệt đối sẽ ghi ra ngoài thư mục template
+    filename = os.path.basename((file.filename or "").replace("\\", "/"))
+    if not filename:
+        raise HTTPException(status_code=400, detail="Tên file không hợp lệ.")
 
     # Kiểm tra trùng tên file trong database
     file_db = await db.execute(
@@ -178,14 +182,14 @@ async def create_contract_templated_service(request, db, user_id: str):
 
     if not template or not template.content:
         async def _error_gen():
-            yield f"data: {json.dumps({'title': 'Lỗi', 'mess': 'Template không tồn tại hoặc chưa có nội dung.', 'end': True})}\\n\\n"
+            yield f"data: {json.dumps({'title': 'Lỗi', 'mess': 'Template không tồn tại hoặc chưa có nội dung.', 'end': True})}\n\n"
         return _error_gen()
 
     # 3. Tạo tên hợp đồng
     template_base = os.path.splitext(template.name)[0]
     clean_name = re.sub(r'[^\w\s.-]', '', template_base).strip()
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    contract_name = f"{clean_name}_{timestamp}"
+    contract_name = f"{clean_name}_{timestamp}_{uuid.uuid4().hex[:8]}"
 
     # 4. State cho workflow (không cần sse_queue vì không stream khi tạo)
     workflow_state = {
@@ -355,7 +359,8 @@ async def create_contract_fast_service(request, db, user_id: str):
 
     # 3. Tạo tên hợp đồng
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    contract_name = f"AIFast_Contract_{timestamp}"
+    # Hai người tạo cùng một giây vẫn phải ra hai tệp khác nhau
+    contract_name = f"AIFast_Contract_{timestamp}_{uuid.uuid4().hex[:8]}"
 
     # 4. State cho workflow
     workflow_state = {
@@ -540,7 +545,7 @@ async def create_contract_reasoning_service(request, db, user_id: str):
             create_contract_reasoning_workflow.ainvoke(workflow_state)
         )
 
-        yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Multi-Agent đang hội ý tạo hợp đồng...', 'mess': '', 'end': False}, ensure_ascii=False)}\\n\\n"
+        yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Multi-Agent đang hội ý tạo hợp đồng...', 'mess': '', 'end': False}, ensure_ascii=False)}\n\n"
 
         heartbeat_interval = 2.0
         elapsed = 0.0
@@ -549,12 +554,12 @@ async def create_contract_reasoning_service(request, db, user_id: str):
             elapsed += 0.5
             if elapsed >= heartbeat_interval:
                 elapsed = 0.0
-                yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Hệ thống AI đang tranh luận...', 'mess': '', 'end': False}, ensure_ascii=False)}\\n\\n"
+                yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Hệ thống AI đang tranh luận...', 'mess': '', 'end': False}, ensure_ascii=False)}\n\n"
 
         exc = workflow_task.exception()
         if exc:
             logger.error("Reasoning Workflow lỗi: %s", exc)
-            yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Lỗi', 'mess': str(exc), 'end': True}, ensure_ascii=False)}\\n\\n"
+            yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Lỗi', 'mess': str(exc), 'end': True}, ensure_ascii=False)}\n\n"
             return
 
         workflow_result = workflow_task.result()
@@ -563,7 +568,7 @@ async def create_contract_reasoning_service(request, db, user_id: str):
         status = workflow_result.get("status", "")
 
         if status == "error":
-            yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Lỗi', 'mess': workflow_result.get('mess', ''), 'end': True}, ensure_ascii=False)}\\n\\n"
+            yield f"data: {json.dumps({'user_id': user_id, 'session_id': session_id, 'title': 'Lỗi', 'mess': workflow_result.get('mess', ''), 'end': True}, ensure_ascii=False)}\n\n"
             return
 
                 # --- Lưu DB + MinIO ---
@@ -662,14 +667,21 @@ async def create_contract_reasoning_service(request, db, user_id: str):
 # =============================================================================
 
 
-def download_contract(filename):
-    """Download file hợp đồng đã tạo theo tên file."""
+async def download_contract(filename, db, user_id: str, is_root: bool = False):
+    """Download file hợp đồng đã tạo theo tên file. Chỉ chủ hợp đồng hoặc root tải được."""
 
     filename = urllib.parse.unquote(filename)
     filename = filename.strip('"').strip("'")
 
     if "/" in filename:
         filename = filename.split("/")[-1]
+
+    query = select(contract.id).where(contract.name == filename)
+    if not is_root:
+        query = query.where(contract.user_id == user_id)
+    owned = await db.execute(query.limit(1))
+    if owned.scalar_one_or_none() is None:
+        raise HTTPException(status_code=404, detail=f"File không tồn tại: {filename}")
 
     file_path = os.path.join(FOLDER_PATH_CONTRACT, filename)
 
@@ -775,12 +787,12 @@ async def delete_template_service(db, id_template):
         "deleted_contracts": deleted_contracts,
     }
 
-async def delete_contract_service(db, contract_id: int):
-    """Xóa hợp đồng theo ID: xóa DB, local, MinIO."""
+async def delete_contract_service(db, contract_id: int, user_id: str):
+    """Xóa hợp đồng của user theo ID: xóa DB, local, MinIO."""
 
     # Lấy record để biết path
     result = await db.execute(
-        select(contract).where(contract.id == contract_id)
+        select(contract).where(contract.id == contract_id, contract.user_id == user_id)
     )
     record = result.scalars().first()
 

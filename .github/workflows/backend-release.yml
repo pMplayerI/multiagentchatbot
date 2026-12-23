@@ -38,6 +38,8 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip setuptools wheel
+          # Runner không có GPU: cài PyTorch bản CPU trước để không kéo các gói CUDA làm đầy ổ đĩa.
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r backend/requirements.txt
           python -m pip install -r parse-data/requirements.txt
           python -m pip install -r embedding/requirements.txt
@@ -46,6 +48,12 @@ jobs:
 
       - name: Python compile check
         run: python -m compileall backend parse-data embedding prometheus-collector
+
+      - name: Backend tests
+        working-directory: backend
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest
 
       - name: Dependency check
         run: python -m pip check

@@ -1,5 +1,5 @@
 """
-Module xử lý reranking bằng bge-reranker-v2-m3.
+Module xử lý reranking bằng llama-nemotron-rerank-1b-v2.
 
 Nhận query + danh sách documents, tính relevance score cho từng cặp,
 trả về kết quả sắp xếp theo score giảm dần.
@@ -16,6 +16,8 @@ from src.config.model_config import (
     reranker_model,
     DEVICE
 )
+
+from src.service.text_format import format_rerank_pairs
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +39,7 @@ def rerank_documents(query: str, documents: List[str]) -> List[Dict[str, Any]]:
         RuntimeError: Khi tokenize hoặc inference thất bại.
     """
 
-    pairs = [[query, doc] for doc in documents]
+    pairs = format_rerank_pairs(query, documents)
 
     try:
         inputs = reranker_tokenizer(

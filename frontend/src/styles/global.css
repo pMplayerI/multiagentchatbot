@@ -16,7 +16,7 @@
   --color-box-input: #edf2f9;
   --color-bot-response: #f6f9ff;
   --color-user-input: #eef4fd;
-  --text-session: #3068ff;
+  --text-session: #2355d8;
   --bot-icon-color: #122033;
 
   --card-bg: rgba(255, 255, 255, 0.75);
@@ -26,6 +26,12 @@
   --page-gradient: radial-gradient(130% 150% at 10% 5%, #fefefe 0%, #e8f0ff 52%, #e2ebf8 100%);
   --glow-1: #2f6cff;
   --glow-2: #31d0ff;
+  /* Nền nút có chữ trắng và chữ trạng thái: đủ tương phản 4,5:1 theo WCAG 2.2 */
+  --btn-1: #2456dc;
+  --btn-2: #0a6fae;
+  --text-error: #b42318;
+  --text-success: #0a6b45;
+  --text-warning: #7a5200;
   --color-hover: rgba(41, 85, 255, 0.16);
   --color-hover-navbar: rgba(41, 85, 255, 0.16);
 }
@@ -51,6 +57,9 @@
   --page-gradient: radial-gradient(140% 160% at 20% 8%, #10213a 0%, #081120 45%, #04070e 100%);
   --glow-1: #4f7eff;
   --glow-2: #22d3ee;
+  --text-error: #ff8f8f;
+  --text-success: #36d59a;
+  --text-warning: #f0b429;
   --color-hover: rgba(84, 126, 255, 0.2);
   --color-hover-navbar: rgba(84, 126, 255, 0.2);
 }

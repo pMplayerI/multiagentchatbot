@@ -19,7 +19,7 @@ export default function ForgotPassword() {
 
     try {
       await forgotPassword(email);
-      setSuccess('Nếu tài khoản tồn tại, mật khẩu mới đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.');
+      setSuccess('If the account exists, a password reset link is on its way. Please check your inbox.');
     } catch (err) {
       const detail = err.response?.data?.detail;
       setError(detail || 'Có lỗi xảy ra. Vui lòng thử lại sau.');
@@ -29,7 +29,7 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className={styles.authContainer}>
+    <div className={styles.authContainer} lang="en">
       <div className={styles.authCard}>
         <div className={styles.authLogo}>
           <div className={styles.logoOrb}>
@@ -38,15 +38,17 @@ export default function ForgotPassword() {
         </div>
 
         <h1 className={styles.authTitle}>Reset your password</h1>
-        <p className={styles.authSubtitle}>Enter your registered email. We will issue a temporary password for secure sign-in.</p>
+        <p className={styles.authSubtitle}>Enter your registered email. We will send you a link to choose a new password.</p>
 
-        {error && <div className={styles.errorMessage}>{error}</div>}
-        {success && <div className={styles.successMessage}>{success}</div>}
+        {error && <div className={styles.errorMessage} role="alert">{error}</div>}
+        {success && <div className={styles.successMessage} role="status">{success}</div>}
 
         <form className={styles.authForm} onSubmit={handleSubmit}>
           <div className={styles.inputGroup}>
-            <label className={styles.inputLabel}>Email</label>
+            <label className={styles.inputLabel} htmlFor="auth-email">Email</label>
             <input
+              id="auth-email"
+              autoComplete="email"
               type="email"
               className={styles.authInput}
               placeholder="you@company.com"
@@ -58,7 +60,7 @@ export default function ForgotPassword() {
           </div>
 
           <button type="submit" className={styles.submitButton} disabled={isLoading || !!success}>
-            {isLoading ? 'Đang gửi...' : 'Gửi mật khẩu mới'}
+            {isLoading ? 'Sending...' : 'Send reset link'}
           </button>
         </form>
 

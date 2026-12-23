@@ -40,8 +40,18 @@ class ForgotPasswordRequest(BaseModel):
 
     email: str = Field(
         ..., example="user@example.com",
-        description="Email cần reset mật khẩu",
+        description="Email nhận link đặt lại mật khẩu",
     )
+
+
+class ResetPasswordRequest(BaseModel):
+    """Request model cho đặt mật khẩu mới bằng link trong email."""
+
+    reset_token: str = Field(
+        ..., min_length=32, max_length=1024,
+        description="One-time token nhận từ link email",
+    )
+    new_password: str = Field(..., max_length=128, description="Mật khẩu mới")
 
 
 class VerifyEmailConfirmRequest(BaseModel):

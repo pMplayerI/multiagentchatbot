@@ -1,0 +1,9 @@
+[run]
+source = .
+branch = False
+concurrency = thread,greenlet
+omit =
+    tests/*
+    alembic/*
+    scripts/*
+    venv/*

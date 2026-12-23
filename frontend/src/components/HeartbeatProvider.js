@@ -15,6 +15,7 @@ export default function HeartbeatProvider({ children }) {
             pathname?.includes('/signin') ||
             pathname?.includes('/signup') ||
             pathname?.includes('/forgot-password') ||
+            pathname?.includes('/reset-password') ||
             pathname?.includes('/verify-email');
 
         if (isPublicPage) {

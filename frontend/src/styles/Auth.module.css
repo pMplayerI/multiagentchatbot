@@ -126,19 +126,19 @@
 
 .errorMessage {
   background: rgba(255, 87, 87, 0.12);
-  color: #ff8383;
+  color: var(--text-error);
   border: 1px solid rgba(255, 116, 116, 0.3);
 }
 
 .successMessage {
   background: rgba(35, 203, 137, 0.12);
-  color: #36d59a;
+  color: var(--text-success);
   border: 1px solid rgba(35, 203, 137, 0.25);
 }
 
 .warnMessage {
   background: rgba(255, 203, 74, 0.14);
-  color: #f0b429;
+  color: var(--text-warning);
   border: 1px solid rgba(255, 203, 74, 0.35);
 }
 
@@ -211,7 +211,7 @@
   letter-spacing: 0.02em;
   cursor: pointer;
   color: #ffffff;
-  background: linear-gradient(120deg, var(--glow-1), var(--glow-2));
+  background: linear-gradient(120deg, var(--btn-1), var(--btn-2));
   box-shadow: 0 12px 24px color-mix(in oklab, var(--glow-1) 26%, transparent);
 }
 

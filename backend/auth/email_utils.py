@@ -244,21 +244,25 @@ async def send_verification_email(to_email: str, token: str):
     )
 
 
-async def send_reset_password_email(to_email: str, new_password: str):
+async def send_reset_password_email(to_email: str, token: str):
     """
-    Gửi email chứa mật khẩu mới.
-
-    Sau khi nhận, người dùng đăng nhập bằng mật khẩu mới
-    và tự đổi lại trong phần cài đặt.
+    Gửi link đặt lại mật khẩu dạng {FRONTEND_URL}/reset-password#rt={opaque_token}.
 
     Input:
         to_email (str): Email người nhận.
-        new_password (str): Mật khẩu mới (plain text).
+        token (str): Opaque one-time token.
     """
+
+    frontend_base = _resolve_verify_frontend_url()
+    if not frontend_base:
+        logger.warning("[EMAIL] Thiếu FRONTEND_URL, không thể gửi link đặt lại mật khẩu.")
+        return
 
     mail_config = await _get_active_mail_config()
     if not mail_config:
         return
+
+    reset_url = f"{frontend_base}/reset-password#rt={quote(token, safe='')}"
 
     html = f"""<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
@@ -287,42 +291,33 @@ async def send_reset_password_email(to_email: str, new_password: str):
     <!-- Content -->
     <tr><td style="padding:28px 44px 0;">
         <h1 style="color:#1c1917;font-size:22px;font-weight:700;margin:0 0 12px;line-height:1.3;">
-            &#128272; Mật khẩu mới của bạn
+            Đặt lại mật khẩu
         </h1>
         <p style="color:#525252;font-size:14px;line-height:1.75;margin:0 0 24px;">
-            Yêu cầu đặt lại mật khẩu đã được xử lý.<br>
-            Sử dụng mật khẩu bên dưới để đăng nhập vào <strong style="color:#1c1917;">RAG Chat</strong>:
+            Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong style="color:#1c1917;">RAG Chat</strong> này.<br>
+            Nhấn nút bên dưới để chọn mật khẩu mới. Mật khẩu hiện tại vẫn dùng được cho tới lúc đó.
         </p>
     </td></tr>
 
-    <!-- Password display -->
+    <!-- CTA Button -->
     <tr><td style="padding:0 44px;text-align:center;">
         <table cellpadding="0" cellspacing="0" align="center"><tr><td style="
-            background:#1c1917;
-            border:2px solid #ea580c;
+            background:linear-gradient(135deg,#f59e0b,#ea580c);
             border-radius:10px;
-            padding:18px 36px;
         ">
-            <span style="font-family:'Courier New',Consolas,monospace;font-size:24px;font-weight:800;color:#fbbf24;letter-spacing:3px;">{new_password}</span>
-        </td></tr></table>
-    </td></tr>
-
-    <!-- Warning -->
-    <tr><td style="padding:24px 44px 0;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="
-            background:#fef2f2;border-radius:8px;
-            border-left:3px solid #ef4444;
-        "><tr><td style="padding:14px 18px;">
-            <p style="color:#991b1b;font-size:13px;font-weight:600;margin:0;">
-                &#9888;&#65039; Hãy đăng nhập và đổi mật khẩu ngay sau khi nhận email này.
-            </p>
+            <a href="{reset_url}" style="
+                display:inline-block;padding:14px 48px;
+                color:#ffffff;text-decoration:none;
+                font-size:15px;font-weight:700;
+                letter-spacing:0.3px;
+            ">Đặt mật khẩu mới &#8594;</a>
         </td></tr></table>
     </td></tr>
 
     <!-- Info note -->
     <tr><td style="padding:16px 44px 0;">
         <p style="color:#737373;font-size:13px;margin:0;line-height:1.6;">
-            Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng liên hệ quản trị viên ngay lập tức.
+            Link có hiệu lực <strong>{_verify_ttl_label()}</strong> và chỉ dùng được một lần. Bỏ qua email này nếu bạn không yêu cầu.
         </p>
     </td></tr>
 

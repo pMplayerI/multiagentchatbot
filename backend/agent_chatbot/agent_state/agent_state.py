@@ -110,6 +110,7 @@ class RagContractFastState(TypedDict):
         model_name (str): Tên model LLM để sử dụng.
         path_list (List[str]): Danh sách file paths do user chọn (rỗng = tự động tìm).
         search_results (List[Dict]): Danh sách các paths từ Qdrant (mỗi item dạng {"path": str, "score": float}).
+        query_embedding (List[float]): Vector của câu hỏi, tạo một lần ở node_search rồi dùng lại.
         document_summaries (List[Dict]): Danh sách các bản tóm tắt tài liệu tìm được.
         context_with_path (str): Chuỗi đoạn văn bản ngữ cảnh hoàn chỉnh ghép nối tất cả các chunk thu thập được từ Qdrant.
         chat_history (str): Tiền sử trò chuyện của user và bot trong phiên.
@@ -125,6 +126,7 @@ class RagContractFastState(TypedDict):
     model_name: str
     path_list: List[str]
     search_results: List[Dict]
+    query_embedding: List[float]
     document_summaries: List[Dict]
     context_with_path: str
     chat_history: str

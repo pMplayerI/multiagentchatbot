@@ -5,7 +5,7 @@ Tất cả response (thành công + lỗi) đều theo format:
 { status, result, description }
 """
 
-from typing import Any, List
+from typing import Any, List, Literal
 from pydantic import BaseModel
 
 
@@ -15,9 +15,11 @@ class EmbeddingRequest(BaseModel):
 
     Attributes:
         texts (List[str]): Danh sách text cần embedding.
+        input_type (str): "query" cho câu hỏi, "passage" cho tài liệu (mặc định).
     """
 
     texts: List[str]
+    input_type: Literal["query", "passage"] = "passage"
 
 
 class RerankRequest(BaseModel):

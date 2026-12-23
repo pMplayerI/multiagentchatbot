@@ -175,6 +175,7 @@ class IPMonitorMiddleware(BaseHTTPMiddleware):
             "/api/v1/auth/verify-email",
             "/api/v1/auth/verify-email/confirm",
             "/api/v1/auth/forgot-password",
+            "/api/v1/auth/reset-password",
         }
         if request.url.path in skip_paths:
             return await call_next(request)

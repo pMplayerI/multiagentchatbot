@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styles from '../styles/FileManagerModal.module.css';
 import { toast } from 'react-toastify';
+import { pressOnEnter, useDialog } from '../utils/a11y';
 
 export default function FileManagerModal({ isOpen, onClose, activeMode, files, onRefresh, onFileSelect, onFileDeleted, svc, currentSessionId = -1, canSelect = true, userRoles = [], isBusy = false, onBusyChange = null }) {
     const isAdmin = Array.isArray(userRoles) && userRoles.includes('root');
@@ -170,6 +171,7 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
         })
         : safeFiles;
 
+    useDialog(isOpen, onClose);
     if (!isOpen) return null;
 
     // Multi-select helpers
@@ -325,7 +327,7 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
 
     return (
         <div className={styles.overlay} onClick={onClose}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modal} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.header}>
                     <h2>
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 10, verticalAlign: 'middle' }}>
@@ -362,7 +364,7 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
                                 Nguồn Web
                             </button>
                         )}
-                        <button className={styles.closeBtn} onClick={onClose}>
+                        <button className={styles.closeBtn} aria-label="Đóng" onClick={onClose}>
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     </div>
@@ -372,7 +374,7 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
                     {canUpload && (
                         <div
                             className={styles.uploadArea}
-                            onClick={handleUploadClick}
+                            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={handleUploadClick}
                             style={{
                                 opacity: isProcessing ? 0.65 : 1,
                                 cursor: isProcessing ? 'not-allowed' : 'pointer',
@@ -423,6 +425,7 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
                         <div className={styles.selectAllBar} onClick={toggleSelectAll}>
                             <input
                                 type="checkbox"
+                                aria-label="Chọn tất cả"
                                 className={styles.fileCheckbox}
                                 checked={selectedFiles.size === filteredFiles.length && filteredFiles.length > 0}
                                 onChange={toggleSelectAll}
@@ -450,6 +453,7 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
                                         {isSelectMode && (
                                             <input
                                                 type="checkbox"
+                                                aria-label={`Chọn ${fileName}`}
                                                 className={styles.fileCheckbox}
                                                 checked={isSelected}
                                                 onChange={() => toggleFileSelection(file, idx)}
@@ -566,13 +570,13 @@ export default function FileManagerModal({ isOpen, onClose, activeMode, files, o
 
                 {canManageWebSources && isSourceModalOpen && (
                     <div className={styles.sourceOverlay} onClick={() => setIsSourceModalOpen(false)}>
-                        <div className={styles.sourceModal} onClick={(e) => e.stopPropagation()}>
+                        <div className={styles.sourceModal} role="dialog" aria-modal="true" aria-label="Nguồn web" onClick={(e) => e.stopPropagation()}>
                             <div className={styles.sourceHeader}>
                                 <div>
                                     <h3>Quản lý Nguồn Web</h3>
                                     <p>Phân quyền: chỉ tài khoản có vai trò upload hoặc root.</p>
                                 </div>
-                                <button className={styles.closeBtn} onClick={() => setIsSourceModalOpen(false)}>
+                                <button className={styles.closeBtn} aria-label="Đóng" onClick={() => setIsSourceModalOpen(false)}>
                                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                                 </button>
                             </div>

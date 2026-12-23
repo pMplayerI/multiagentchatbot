@@ -521,7 +521,7 @@ async def update_llm_provider(provider_id: int, data: LLMProviderUpdate, db: Ses
         stripped_key = str(update_data["api_key"] or "").strip()
         if not stripped_key:
             fallback_val = _get_default_env_key(provider.name)
-            if fallback_val:
+            if fallback_val and not provider.api_key:
                 update_data["api_key"] = fallback_val
             else:
                 update_data.pop("api_key")

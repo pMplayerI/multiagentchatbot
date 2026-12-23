@@ -30,7 +30,7 @@ async def embed_endpoint(request: EmbeddingRequest):
     Endpoint tạo embedding vectors cho danh sách text.
 
     Input:
-        request (EmbeddingRequest): { texts: ["text1", "text2", ...] }
+        request (EmbeddingRequest): { texts: ["text1", "text2", ...], input_type: "query" | "passage" }
 
     Output:
         ApiResponse: { status: 200, result: [[0.1, ...], [...]], description: "" }
@@ -76,7 +76,7 @@ async def embed_endpoint(request: EmbeddingRequest):
 
     # --- Xử lý: embedding ---
     try:
-        embeddings = await asyncio.to_thread(embed_texts, request.texts)
+        embeddings = await asyncio.to_thread(embed_texts, request.texts, request.input_type)
 
         logger.info(f"Embed thành công {len(request.texts)} texts")
 

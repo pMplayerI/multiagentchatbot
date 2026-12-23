@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import styles from '../styles/FileManagerModal.module.css';
 import { toast } from 'react-toastify';
+import { pressOnEnter, useDialog } from '../utils/a11y';
 
 export default function ContractManagerModal({ isOpen, onClose, contracts, onRefresh, svc }) {
     const [searchQuery, setSearchQuery] = useState('');
@@ -11,6 +12,7 @@ export default function ContractManagerModal({ isOpen, onClose, contracts, onRef
     const [selectedContracts, setSelectedContracts] = useState(new Set());
     const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
+    useDialog(isOpen, onClose);
     if (!isOpen) return null;
 
     const filteredContracts = searchQuery.trim()
@@ -86,7 +88,7 @@ export default function ContractManagerModal({ isOpen, onClose, contracts, onRef
 
     return (
         <div className={styles.overlay} onClick={onClose}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modal} role="dialog" aria-modal="true" aria-label="Hợp đồng đã tạo" onClick={(e) => e.stopPropagation()}>
                 <div className={styles.header}>
                     <h2>
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 10, verticalAlign: 'middle' }}>
@@ -109,7 +111,7 @@ export default function ContractManagerModal({ isOpen, onClose, contracts, onRef
                                 {isSelectMode ? 'Hủy chọn' : 'Chọn nhiều'}
                             </button>
                         )}
-                        <button className={styles.closeBtn} onClick={onClose}>
+                        <button className={styles.closeBtn} aria-label="Đóng" onClick={onClose}>
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     </div>
@@ -122,6 +124,7 @@ export default function ContractManagerModal({ isOpen, onClose, contracts, onRef
                             type="text"
                             className={styles.searchInput}
                             placeholder="Tìm kiếm hợp đồng..."
+                            aria-label="Tìm kiếm hợp đồng"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
@@ -136,6 +139,7 @@ export default function ContractManagerModal({ isOpen, onClose, contracts, onRef
                         <div className={styles.selectAllBar} onClick={toggleSelectAll}>
                             <input
                                 type="checkbox"
+                                aria-label="Chọn tất cả"
                                 className={styles.fileCheckbox}
                                 checked={selectedContracts.size === filteredContracts.length && filteredContracts.length > 0}
                                 onChange={toggleSelectAll}
@@ -164,6 +168,7 @@ export default function ContractManagerModal({ isOpen, onClose, contracts, onRef
                                         {isSelectMode && (
                                             <input
                                                 type="checkbox"
+                                                aria-label={`Chọn ${contractName}`}
                                                 className={styles.fileCheckbox}
                                                 checked={isSelected}
                                                 onChange={() => toggleSelection(contract)}

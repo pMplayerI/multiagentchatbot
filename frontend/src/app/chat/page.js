@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import styles from '../../styles/ContractPage.module.css';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '../../components/ThemeProvider';
+import { pressOnEnter, useDialog } from '../../utils/a11y';
 import { loadFile, loadSession, loadHistory, sendQuery, uploadFile, deleteSession, sendQueryStream, renameSession, pinSession, unpinSession, attachFileToSession, detachFileFromSession, deleteFile, createSession, getRagModels } from '../../services/ragService';
 import * as contractService from '../../services/contractService';
 import BotMessage from '../../components/BotMessage';
@@ -187,7 +188,7 @@ function MailServerManagement({ styles }) {
                                 <td>{c.from_name} &lt;{c.from_email}&gt;</td>
                                 <td>
                                     <span 
-                                        onClick={() => handleToggleActive(c)}
+                                        role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleActive(c)}
                                         style={{ 
                                             padding: '4px 8px', borderRadius: '4px', cursor: 'pointer',
                                             background: c.is_active ? '#10b981' : '#94a3b8', color: 'white', fontSize: '0.8rem'
@@ -215,35 +216,35 @@ function MailServerManagement({ styles }) {
                         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             <div style={{ display: 'flex', gap: '12px' }}>
                                 <div style={{ flex: 3 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Host</label>
-                                    <input type="text" value={formData.host} onChange={e => setFormData({...formData, host: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="f-smtp-host-1" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Host</label>
+                                    <input id="f-smtp-host-1" type="text" value={formData.host} onChange={e => setFormData({...formData, host: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Port</label>
-                                    <input type="number" value={formData.port} onChange={e => setFormData({...formData, port: parseInt(e.target.value)})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="f-port-2" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Port</label>
+                                    <input id="f-port-2" type="number" value={formData.port} onChange={e => setFormData({...formData, port: parseInt(e.target.value)})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP User</label>
-                                <input type="text" value={formData.user} onChange={e => setFormData({...formData, user: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                <label htmlFor="f-smtp-user-3" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP User</label>
+                                <input id="f-smtp-user-3" type="text" value={formData.user} onChange={e => setFormData({...formData, user: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Password</label>
-                                <input type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required={!editingConfig} />
+                                <label htmlFor="f-smtp-password-4" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>SMTP Password</label>
+                                <input id="f-smtp-password-4" type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required={!editingConfig} />
                             </div>
                             <div style={{ display: 'flex', gap: '12px' }}>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên hiển thị (From Name)</label>
-                                    <input type="text" value={formData.from_name} onChange={e => setFormData({...formData, from_name: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="f-ten-hien-thi-5" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên hiển thị (From Name)</label>
+                                    <input id="f-ten-hien-thi-5" type="text" value={formData.from_name} onChange={e => setFormData({...formData, from_name: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Email gửi (From Email)</label>
-                                    <input type="email" value={formData.from_email} onChange={e => setFormData({...formData, from_email: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                                    <label htmlFor="f-email-gui-6" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Email gửi (From Email)</label>
+                                    <input id="f-email-gui-6" type="email" value={formData.from_email} onChange={e => setFormData({...formData, from_email: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
                                 </div>
                             </div>
                             <div>
-                                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Logo URL (Link ảnh cho Email)</label>
-                                <input type="text" value={formData.logo_url} onChange={e => setFormData({...formData, logo_url: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} placeholder="https://..." />
+                                <label htmlFor="f-logo-url-7" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Logo URL (Link ảnh cho Email)</label>
+                                <input id="f-logo-url-7" type="text" value={formData.logo_url} onChange={e => setFormData({...formData, logo_url: e.target.value})} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} placeholder="https://..." />
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <input type="checkbox" checked={formData.is_active} onChange={e => setFormData({...formData, is_active: e.target.checked})} id="is_active_mail" />
@@ -491,7 +492,7 @@ function TelegramManagement({ styles }) {
                   <td>{String(bot.bot_token || '').slice(0, 18)}...</td>
                   <td>
                     <span
-                      onClick={() => handleToggleBotActive(bot)}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleBotActive(bot)}
                       style={{
                         padding: '4px 8px', borderRadius: '4px', cursor: 'pointer',
                         background: bot.is_active ? '#10b981' : '#94a3b8', color: 'white', fontSize: '0.8rem'
@@ -543,7 +544,7 @@ function TelegramManagement({ styles }) {
                   <td>{recipient.chat_id}</td>
                   <td>
                     <span
-                      onClick={() => handleToggleRecipientActive(recipient)}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleRecipientActive(recipient)}
                       style={{
                         padding: '4px 8px', borderRadius: '4px', cursor: 'pointer',
                         background: recipient.is_active ? '#10b981' : '#94a3b8', color: 'white', fontSize: '0.8rem'
@@ -571,12 +572,12 @@ function TelegramManagement({ styles }) {
             <h4 style={{ margin: '0 0 20px 0' }}>{editingBot ? 'Sửa bot Telegram' : 'Thêm bot Telegram'}</h4>
             <form onSubmit={handleSubmitBot} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Bot ID</label>
-                <input type="text" value={botFormData.bot_id} onChange={(e) => setBotFormData({ ...botFormData, bot_id: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                <label htmlFor="f-bot-id-8" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Bot ID</label>
+                <input id="f-bot-id-8" type="text" value={botFormData.bot_id} onChange={(e) => setBotFormData({ ...botFormData, bot_id: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Bot Token</label>
-                <input type="text" value={botFormData.bot_token} onChange={(e) => setBotFormData({ ...botFormData, bot_token: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required={!editingBot} placeholder={editingBot ? 'Để trống nếu không đổi token' : ''} />
+                <label htmlFor="f-bot-token-9" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Bot Token</label>
+                <input id="f-bot-token-9" type="text" value={botFormData.bot_token} onChange={(e) => setBotFormData({ ...botFormData, bot_token: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required={!editingBot} placeholder={editingBot ? 'Để trống nếu không đổi token' : ''} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input type="checkbox" checked={botFormData.is_active} onChange={(e) => setBotFormData({ ...botFormData, is_active: e.target.checked })} id="is_active_tele_bot" />
@@ -597,12 +598,12 @@ function TelegramManagement({ styles }) {
             <h4 style={{ margin: '0 0 20px 0' }}>{editingRecipient ? 'Sửa người nhận Telegram' : 'Thêm người nhận Telegram'}</h4>
             <form onSubmit={handleSubmitRecipient} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên người nhận</label>
-                <input type="text" value={recipientFormData.name} onChange={(e) => setRecipientFormData({ ...recipientFormData, name: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                <label htmlFor="f-ten-nguoi-nhan-10" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên người nhận</label>
+                <input id="f-ten-nguoi-nhan-10" type="text" value={recipientFormData.name} onChange={(e) => setRecipientFormData({ ...recipientFormData, name: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
               </div>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Chat ID</label>
-                <input type="text" value={recipientFormData.chat_id} onChange={(e) => setRecipientFormData({ ...recipientFormData, chat_id: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
+                <label htmlFor="f-chat-id-11" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Chat ID</label>
+                <input id="f-chat-id-11" type="text" value={recipientFormData.chat_id} onChange={(e) => setRecipientFormData({ ...recipientFormData, chat_id: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }} required />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input type="checkbox" checked={recipientFormData.is_active} onChange={(e) => setRecipientFormData({ ...recipientFormData, is_active: e.target.checked })} id="is_active_tele_recipient" />
@@ -845,7 +846,7 @@ function PromptManagement({ styles }) {
                 </td>
                 <td style={{ padding: '8px' }}>
                   <div 
-                    onClick={() => handleToggleActive(p)}
+                    role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleActive(p)}
                     style={{
                       width: '44px',
                       height: '24px',
@@ -891,8 +892,8 @@ function PromptManagement({ styles }) {
             <h4 style={{ margin: '0 0 20px 0' }}>{editingPrompt ? 'Sửa Prompt' : 'Thêm Prompt mới'}</h4>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Chức năng backend</label>
-                <select
+                <label htmlFor="f-chuc-nang-backend-12" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Chức năng backend</label>
+                <select id="f-chuc-nang-backend-12"
                   value={formData.feature_key}
                   onChange={(e) => setFormData({ ...formData, feature_key: e.target.value })}
                   style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }}
@@ -910,8 +911,8 @@ function PromptManagement({ styles }) {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên định danh (duy nhất)</label>
-                <input
+                <label htmlFor="f-ten-dinh-danh-13" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên định danh (duy nhất)</label>
+                <input id="f-ten-dinh-danh-13"
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -923,8 +924,8 @@ function PromptManagement({ styles }) {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Mô tả ngắn</label>
-                <input
+                <label htmlFor="f-mo-ta-ngan-14" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Mô tả ngắn</label>
+                <input id="f-mo-ta-ngan-14"
                   type="text"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -933,8 +934,8 @@ function PromptManagement({ styles }) {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Nội dung Prompt</label>
-                <textarea
+                <label htmlFor="f-noi-dung-prompt-15" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Nội dung Prompt</label>
+                <textarea id="f-noi-dung-prompt-15"
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
                   style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit', minHeight: '260px', fontFamily: 'monospace', fontSize: '0.9rem' }}
@@ -1159,7 +1160,7 @@ function WebSourceManagement({ styles, onClose }) {
                 <td style={{ padding: '8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.note || ''}>{r.note || ''}</td>
                 <td style={{ padding: '8px' }}>
                   <div
-                    onClick={() => handleToggleActive(r)}
+                    role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleActive(r)}
                     style={{
                       width: '44px', height: '24px', borderRadius: '12px',
                       background: r.is_active ? '#10b981' : '#475569', position: 'relative',
@@ -1194,15 +1195,15 @@ function WebSourceManagement({ styles, onClose }) {
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div style={{ display: 'flex', gap: '12px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Trạng thái</label>
-                  <select value={formData.rule_type} onChange={(e) => setFormData({ ...formData, rule_type: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-main)' }}>
+                  <label htmlFor="f-trang-thai-16" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Trạng thái</label>
+                  <select id="f-trang-thai-16" value={formData.rule_type} onChange={(e) => setFormData({ ...formData, rule_type: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-main)' }}>
                     <option value="allow" style={{ background: '#212121', color: '#ececec' }}>Cho phép</option>
                     <option value="block" style={{ background: '#212121', color: '#ececec' }}>Chặn</option>
                   </select>
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Phương thức</label>
-                  <select value={formData.match_type} onChange={(e) => setFormData({ ...formData, match_type: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-main)' }}>
+                  <label htmlFor="f-phuong-thuc-17" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Phương thức</label>
+                  <select id="f-phuong-thuc-17" value={formData.match_type} onChange={(e) => setFormData({ ...formData, match_type: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-main)' }}>
                     <option value="domain" style={{ background: '#212121', color: '#ececec' }}>Tên miền</option>
                     <option value="url_prefix" style={{ background: '#212121', color: '#ececec' }}>URL chi tiết</option>
                   </select>
@@ -1210,10 +1211,10 @@ function WebSourceManagement({ styles, onClose }) {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                <label htmlFor="f-ten-mien-18" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                   Tên miền ({formData.match_type === 'domain' ? 'example.com' : 'https://example.com/news'})
                 </label>
-                <input
+                <input id="f-ten-mien-18"
                   type="text"
                   value={formData.value}
                   onChange={(e) => setFormData({ ...formData, value: e.target.value })}
@@ -1223,8 +1224,8 @@ function WebSourceManagement({ styles, onClose }) {
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Ghi chú</label>
-                <input
+                <label htmlFor="f-ghi-chu-19" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Ghi chú</label>
+                <input id="f-ghi-chu-19"
                   type="text"
                   value={formData.note}
                   onChange={(e) => setFormData({ ...formData, note: e.target.value })}
@@ -1507,7 +1508,7 @@ function ModelSettings({ styles, selectedModel, setSelectedModel, onModelsRefres
                 </td>
                 <td style={{ padding: '8px' }}>
                   <div 
-                    onClick={() => handleToggleProviderActive(p)}
+                    role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => handleToggleProviderActive(p)}
                     style={{
                       width: '44px',
                       height: '24px',
@@ -1614,8 +1615,8 @@ function ModelSettings({ styles, selectedModel, setSelectedModel, onModelsRefres
             <form onSubmit={handleSubmitProvider} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', gap: '12px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên Provider</label>
-                  <input
+                  <label htmlFor="f-ten-provider-20" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Tên Provider</label>
+                  <input id="f-ten-provider-20"
                     type="text"
                     value={providerForm.name}
                     onChange={(e) => setProviderForm({ ...providerForm, name: e.target.value })}
@@ -1624,8 +1625,8 @@ function ModelSettings({ styles, selectedModel, setSelectedModel, onModelsRefres
                   />
                 </div>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loại Provider</label>
-                  <select
+                  <label htmlFor="f-loai-provider-21" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Loại Provider</label>
+                  <select id="f-loai-provider-21"
                     value={providerForm.provider_type}
                     onChange={(e) => setProviderForm({ ...providerForm, provider_type: e.target.value })}
                     style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'transparent', color: 'inherit' }}
@@ -1637,8 +1638,8 @@ function ModelSettings({ styles, selectedModel, setSelectedModel, onModelsRefres
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Base URL</label>
-                <input
+                <label htmlFor="f-base-url-22" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Base URL</label>
+                <input id="f-base-url-22"
                   type="text"
                   value={providerForm.base_url}
                   onChange={(e) => setProviderForm({ ...providerForm, base_url: e.target.value })}
@@ -1650,8 +1651,8 @@ function ModelSettings({ styles, selectedModel, setSelectedModel, onModelsRefres
 
               <div style={{ display: 'flex', gap: '12px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>API Key (Hệ thống sẽ lấy tự động nếu truyền biến .env)</label>
-                  <input
+                  <label htmlFor="f-api-key-23" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>API Key (Hệ thống sẽ lấy tự động nếu truyền biến .env)</label>
+                  <input id="f-api-key-23"
                     type="password"
                     value={providerForm.api_key}
                     onChange={(e) => setProviderForm({ ...providerForm, api_key: e.target.value })}
@@ -1702,8 +1703,8 @@ function ModelSettings({ styles, selectedModel, setSelectedModel, onModelsRefres
               </div>
 
               <div>
-                <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Mô tả</label>
-                <input
+                <label htmlFor="f-mo-ta-24" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Mô tả</label>
+                <input id="f-mo-ta-24"
                   type="text"
                   value={providerForm.description}
                   onChange={(e) => setProviderForm({ ...providerForm, description: e.target.value })}
@@ -1978,6 +1979,10 @@ export default function QueryDataPage() {
   const [selectedUserForHistory, setSelectedUserForHistory] = useState(null);
   const [systemRoles, setSystemRoles] = useState([]);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
+  useDialog(isHelpPopupOpen, () => setIsHelpPopupOpen(false));
+  useDialog(isSettingsModalOpen, () => setIsSettingsModalOpen(false));
+  useDialog(isLoginHistoryModalOpen, () => setIsLoginHistoryModalOpen(false));
+  useDialog(isRoleModalOpen, () => setIsRoleModalOpen(false));
   const [roleActionType, setRoleActionType] = useState('add'); // 'add' or 'remove'
   const [selectedUserForRole, setSelectedUserForRole] = useState(null);
 
@@ -3190,7 +3195,7 @@ export default function QueryDataPage() {
           {/* Nút Tạo New Chat (Chỉ hiện text khi Open) */}
           <div
             className={`${styles.newChatBtn} ${isSidebarOpen ? styles.newChatBtnExpanded : styles.newChatBtnCollapsed} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-            onClick={async () => {
+            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
               closeAllOverlays({ closeAdmin: true });
               if (!isSidebarOpen) setIsSidebarOpen(true);
               setShowWelcome(true);
@@ -3226,7 +3231,7 @@ export default function QueryDataPage() {
           {(canRag || canUpload) && (
             <div
               className={`${styles.sectionTitle} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-              onClick={() => {
+              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 if (isFileActionLoading) {
                   toast.info('Đang xử lý tệp, vui lòng chờ hoàn tất.');
                   return;
@@ -3260,7 +3265,7 @@ export default function QueryDataPage() {
           {activeMode === "query" && canUpload && (
             <div
               className={`${styles.sectionTitle} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-              onClick={() => {
+              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 if (!isSidebarOpen) setIsSidebarOpen(true);
                 openWebSourceOverlay();
               }}
@@ -3292,7 +3297,7 @@ export default function QueryDataPage() {
           {activeMode === "contract" && (canCreateContract) && (
             <div
               className={styles.sectionTitle}
-              onClick={() => {
+              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 if (!isSidebarOpen) setIsSidebarOpen(true);
                 contractService.loadContract()
                   .then(data_ => setContractList(data_ || []))
@@ -3327,7 +3332,7 @@ export default function QueryDataPage() {
           {/* SECTION: SESSION/LỊCH SỬ CHAT */}
           <div
             className={`${styles.sectionTitle} ${!isSidebarOpen ? styles.sidebarCentered : ''}`}
-            onClick={() => {
+            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
               if (!isSidebarOpen) setIsSidebarOpen(true);
               setIsSessionSectionOpen(!isSessionSectionOpen);
             }}
@@ -3388,7 +3393,7 @@ export default function QueryDataPage() {
                           style={{
                             flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer', fontSize: '0.93rem', fontWeight: session[1] === index ? 700 : 400
                           }}
-                          onClick={async () => {
+                          role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
                             closeAllOverlays({ closeAdmin: true });
                             if (!isSidebarOpen) setIsSidebarOpen(true);
                             if (activeMode === 'contract') setTemplate(["", -1]);
@@ -3404,6 +3409,7 @@ export default function QueryDataPage() {
 
                       <button
                         className={styles.menuBtn}
+                          aria-label="Tuỳ chọn hội thoại"
                         onClick={(e) => {
                           e.stopPropagation();
                           const rect = e.currentTarget.getBoundingClientRect();
@@ -3418,7 +3424,7 @@ export default function QueryDataPage() {
                         <div className={styles.dropdownMenu} style={{ position: 'fixed', top: menuPosition.top, left: menuPosition.left, marginTop: 4 }}>
                           <div
                             className={styles.menuItem}
-                            onClick={async () => {
+                            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
                               setActiveMenu(null);
                               await handleTogglePinSession(sessionId, isPinned);
                             }}
@@ -3426,7 +3432,7 @@ export default function QueryDataPage() {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10V8a2 2 0 0 0-2-2h-5l-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"></path><path d="m15 18 3 3 6-6"></path></svg>
                             {isPinned ? 'Bỏ ghim' : 'Ghim'}
                           </div>
-                          <div className={styles.menuItem} onClick={(e) => {
+                          <div className={styles.menuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={(e) => {
                             e.stopPropagation();
                             setEditingSessionId(sessionId);
                             setEditSessionName(sessionName);
@@ -3435,7 +3441,7 @@ export default function QueryDataPage() {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                             Đổi tên
                           </div>
-                          <div className={`${styles.menuItem} ${styles.delete}`} onClick={(e) => {
+                          <div className={`${styles.menuItem} ${styles.delete}`} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={(e) => {
                             e.stopPropagation();
                             setActiveMenu(null);
                             svc.deleteSession(sessionId)
@@ -3474,7 +3480,7 @@ export default function QueryDataPage() {
             position: 'relative',
             paddingLeft: isSidebarOpen ? '16px' : '0',
           }}
-          onClick={() => {
+          role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
             const opening = !isSidebarProfileOpen;
             if (opening) {
               closeAllOverlays();
@@ -3500,7 +3506,7 @@ export default function QueryDataPage() {
 
           {isSidebarProfileOpen && (
             <div className={styles.sidebarProfileDropdown} onClick={(e) => e.stopPropagation()}>
-              <div className={styles.profileMenuItem} onClick={() => {
+              <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 openSettingsOverlay();
                 setIsSidebarProfileOpen(false);
               }}>
@@ -3512,7 +3518,7 @@ export default function QueryDataPage() {
               </div>
 
               {isAdmin && (
-                <div className={styles.profileMenuItem} onClick={() => {
+                <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                   openAdminOverlay('users');
                   setIsSidebarProfileOpen(false);
                 }}>
@@ -3525,7 +3531,7 @@ export default function QueryDataPage() {
                 </div>
               )}
 
-              <div className={styles.profileMenuItem} onClick={() => {
+              <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                 openHelpOverlay();
                 setIsSidebarProfileOpen(false);
               }}>
@@ -3537,7 +3543,7 @@ export default function QueryDataPage() {
                 <span>Trợ giúp</span>
               </div>
               {!isAdmin && (
-                <div className={styles.profileMenuItem} onClick={() => {
+                <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                   openAdminOverlay('analytics');
                   setIsSidebarProfileOpen(false);
                 }}>
@@ -3548,7 +3554,7 @@ export default function QueryDataPage() {
                 </div>
               )}
               <div className={styles.profileDivider}></div>
-              <div className={`${styles.profileMenuItem} ${styles.signOut}`} onClick={async () => {
+              <div className={`${styles.profileMenuItem} ${styles.signOut}`} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
                 try { await logoutApi(); } catch (e) { /* ignore */ }
                 localStorage.removeItem('userName');
                 localStorage.removeItem('userId');
@@ -3581,7 +3587,7 @@ export default function QueryDataPage() {
                     <div
                       key={tab}
                       className={`${styles.adminTabItem} ${activeAdminTab === tab ? styles.adminTabActive : ''}`}
-                      onClick={() => setActiveAdminTab(tab)}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setActiveAdminTab(tab)}
                     >
                       {tab === 'users' ? 'Người dùng' :
                         tab === 'analytics' ? 'Analytics' :
@@ -3623,7 +3629,7 @@ export default function QueryDataPage() {
                             return (
                               <tr key={acc.id}>
                                 <td>
-                                  <div className={styles.tableUserInfo} onClick={() => viewLoginHistory(acc)} style={{ cursor: 'pointer' }}>
+                                  <div className={styles.tableUserInfo} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => viewLoginHistory(acc)} style={{ cursor: 'pointer' }}>
                                     <div className={styles.tableAvatar}>{(acc.name || 'U').charAt(0).toUpperCase()}</div>
                                     <div style={{ display: 'flex', flexDirection: 'column' }}>
                                       <span style={{ fontWeight: 600 }}>{acc.name || 'N/A'}</span>
@@ -3635,7 +3641,7 @@ export default function QueryDataPage() {
                                  <td style={{ padding: '12px', textAlign: 'center' }}>
                                   <div
                                     className={styles.roleCell}
-                                    onClick={() => {
+                                    role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                                       setSelectedUserForRole(acc);
                                       closeAllOverlays();
                                       setIsRoleModalOpen(true);
@@ -3711,7 +3717,7 @@ export default function QueryDataPage() {
                                   </div>
                                 </td>
                                 <td style={{ padding: '12px', textAlign: 'center' }}>
-                                  <span className={styles.lastSeenCell} onClick={() => viewLoginHistory(acc)} style={{ cursor: 'pointer', display: 'inline-flex' }}>
+                                  <span className={styles.lastSeenCell} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => viewLoginHistory(acc)} style={{ cursor: 'pointer', display: 'inline-flex' }}>
                                     <span className={styles.lastSeenText}>
                                       {acc.last_seen_at ? (acc.last_seen_action === "logout" ? "Đã đăng xuất " : "Đã đăng nhập ") : "Chưa truy cập"}
                                       {acc.last_seen_at && formatRelativeTime(acc.last_seen_at)}
@@ -4054,7 +4060,7 @@ export default function QueryDataPage() {
                           <div
                             key={item}
                             className={item === activeAdminSettingsTab ? styles.adminSubNavItemActive : styles.adminSubNavItem}
-                            onClick={() => setActiveAdminSettingsTab(item)}
+                            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setActiveAdminSettingsTab(item)}
                             style={{ cursor: 'pointer' }}
                           >
                             {item}
@@ -4107,7 +4113,7 @@ export default function QueryDataPage() {
                 <div className={styles.navbarLeft} ref={modelRef}>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     <button
-                      className={styles.modelNameBtn}
+                      className={styles.modelNameBtn} aria-haspopup="menu" aria-expanded={isModelDropdownOpen}
                       onClick={() => {
                         const opening = !isModelDropdownOpen;
                         if (opening) {
@@ -4153,6 +4159,7 @@ export default function QueryDataPage() {
                           type="text"
                           className={styles.modelSearchInput}
                           placeholder="Tìm kiếm mô hình..."
+                          aria-label="Tìm kiếm mô hình"
                           value={modelSearchQuery}
                           onChange={(e) => setModelSearchQuery(e.target.value)}
                           autoFocus
@@ -4176,7 +4183,7 @@ export default function QueryDataPage() {
                             <div
                               key={m.id}
                               className={`${styles.modelOption} ${m.id === selectedModel ? styles.modelOptionActive : ''}`}
-                              onClick={() => {
+                              role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                                 handleNavbarModelSwitch(m.id);
                                 setModelSearchQuery('');
                               }}
@@ -4197,7 +4204,7 @@ export default function QueryDataPage() {
                 {/* Navbar Right: Profile Actions */}
                 <div className={styles.navbarRight} ref={profileRef}>
                   <button
-                    className={styles.profileToggleBtn}
+                    className={styles.profileToggleBtn} aria-label="Tài khoản" aria-haspopup="menu" aria-expanded={isProfileDropdownOpen}
                     onClick={() => {
                       const opening = !isProfileDropdownOpen;
                       if (opening) {
@@ -4219,7 +4226,7 @@ export default function QueryDataPage() {
 
                   {isProfileDropdownOpen && (
                     <div className={styles.profileDropdown}>
-                      <div className={styles.profileMenuItem} onClick={() => {
+                      <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                         openSettingsOverlay();
                         setIsProfileDropdownOpen(false);
                       }}>
@@ -4230,7 +4237,7 @@ export default function QueryDataPage() {
                         <span>Cài đặt</span>
                       </div>
                       {isAdmin && (
-                        <div className={styles.profileMenuItem} onClick={() => {
+                        <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                           openAdminOverlay('users');
                           setIsProfileDropdownOpen(false);
                         }}>
@@ -4242,7 +4249,7 @@ export default function QueryDataPage() {
                           <span>Bảng quản trị</span>
                         </div>
                       )}
-                      <div className={styles.profileMenuItem} onClick={() => {
+                      <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                         openHelpOverlay();
                         setIsProfileDropdownOpen(false);
                       }}>
@@ -4256,7 +4263,7 @@ export default function QueryDataPage() {
                       
 
                       {!isAdmin && (
-                        <div className={styles.profileMenuItem} onClick={() => {
+                        <div className={styles.profileMenuItem} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                           openAdminOverlay('analytics');
                           setIsProfileDropdownOpen(false);
                         }}>
@@ -4268,7 +4275,7 @@ export default function QueryDataPage() {
                       )}
 
                       <div className={styles.profileDivider}></div>
-                      <div className={`${styles.profileMenuItem} ${styles.signOut}`} onClick={async () => {
+                      <div className={`${styles.profileMenuItem} ${styles.signOut}`} role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={async () => {
                         try { await logoutApi(); } catch (e) { /* ignore */ }
                         localStorage.removeItem('userName');
                         localStorage.removeItem('userId');
@@ -4399,7 +4406,7 @@ export default function QueryDataPage() {
         {/* Trợ giúp Popup */}
         {isHelpPopupOpen && (
           <div className={styles.helpPopupOverlay} onClick={() => setIsHelpPopupOpen(false)}>
-            <div className={styles.helpPopup} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.helpPopup} role="dialog" aria-modal="true" aria-label="Trợ giúp" onClick={(e) => e.stopPropagation()}>
               <div className={styles.helpPopupHeader}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--text-primary)' }}>
@@ -4409,7 +4416,8 @@ export default function QueryDataPage() {
                   </svg>
                   <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Trợ giúp</h3>
                 </div>
-                <button 
+                <button
+                  aria-label="Đóng"
                   onClick={() => setIsHelpPopupOpen(false)}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.2rem', color: 'var(--text-secondary)' }}
                 >✕</button>
@@ -4420,7 +4428,7 @@ export default function QueryDataPage() {
                   <div className={styles.helpAccordionItem}>
                     <div 
                       className={styles.helpAccordionHeader} 
-                      onClick={() => setOpenHelpSection(openHelpSection === 'query' ? null : 'query')}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setOpenHelpSection(openHelpSection === 'query' ? null : 'query')}
                     >
                       <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Hướng dẫn dùng truy vấn dữ liệu</span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${styles.helpAccordionIcon} ${openHelpSection === 'query' ? styles.helpAccordionIconOpen : ''}`}>
@@ -4453,7 +4461,7 @@ export default function QueryDataPage() {
                   <div className={styles.helpAccordionItem}>
                     <div 
                       className={styles.helpAccordionHeader} 
-                      onClick={() => setOpenHelpSection(openHelpSection === 'contract' ? null : 'contract')}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setOpenHelpSection(openHelpSection === 'contract' ? null : 'contract')}
                     >
                       <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>Hướng dẫn dùng tạo hợp đồng</span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${styles.helpAccordionIcon} ${openHelpSection === 'contract' ? styles.helpAccordionIconOpen : ''}`}>
@@ -4503,10 +4511,10 @@ export default function QueryDataPage() {
         {
           isSettingsModalOpen && (
             <div className={styles.settingsOverlay} onClick={() => setIsSettingsModalOpen(false)}>
-              <div className={styles.settingsModal} onClick={(e) => e.stopPropagation()}>
+              <div className={styles.settingsModal} role="dialog" aria-modal="true" aria-label="Cài đặt" onClick={(e) => e.stopPropagation()}>
                 <div className={styles.settingsHeader}>
                   <span>Cài đặt</span>
-                  <button className={styles.closeModalBtn} onClick={() => setIsSettingsModalOpen(false)}>
+                  <button className={styles.closeModalBtn} aria-label="Đóng" onClick={() => setIsSettingsModalOpen(false)}>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                   </button>
                 </div>
@@ -4515,12 +4523,12 @@ export default function QueryDataPage() {
                   <div className={styles.settingsSidebar}>
                     <div className={styles.settingsSearchContainer}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                      <input type="text" placeholder="Tìm kiếm" className={styles.settingsSearchInput} />
+                      <input type="text" placeholder="Tìm kiếm" aria-label="Tìm trong cài đặt" className={styles.settingsSearchInput} />
                     </div>
 
                     <div
                       className={`${styles.settingsTabItem} ${activeSettingsTab === 'general' ? styles.tabActive : ''}`}
-                      onClick={() => setActiveSettingsTab('general')}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setActiveSettingsTab('general')}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                       Chung
@@ -4528,7 +4536,7 @@ export default function QueryDataPage() {
 
                     <div
                       className={`${styles.settingsTabItem} ${activeSettingsTab === 'account' ? styles.tabActive : ''}`}
-                      onClick={() => setActiveSettingsTab('account')}
+                      role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setActiveSettingsTab('account')}
                     >
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                       Tài khoản
@@ -4537,7 +4545,7 @@ export default function QueryDataPage() {
                       <div style={{ width: '100%', height: '2px', backgroundColor: '#e0e0e0', margin: '8px 0', borderRadius: '1px' }}></div>
                       <div
                         className={`${styles.settingsTabItem} ${activeSettingsTab === 'about' ? styles.tabActive : ''}`}
-                        onClick={() => setActiveSettingsTab('about')}
+                        role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setActiveSettingsTab('about')}
                       >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                         Giới thiệu
@@ -4545,7 +4553,7 @@ export default function QueryDataPage() {
 
                       {isAdmin && (<div
                         className={styles.settingsTabItem}
-                        onClick={() => {
+                        role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                           openAdminOverlay('users');
                         }}
                       >
@@ -4565,6 +4573,7 @@ export default function QueryDataPage() {
                           </div>
                           <div className={styles.settingsValue}>
                             <select
+                              aria-label="Chủ đề"
                               className={styles.settingsSelect}
                               value={theme}
                               onChange={(e) => setTheme(e.target.value)}
@@ -4589,7 +4598,7 @@ export default function QueryDataPage() {
                         <div className={styles.profileCard}>
                           <div
                             className={styles.avatarFrame}
-                            onClick={() => setIsQuickEditSettingsOpen(!isQuickEditSettingsOpen)}
+                            role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setIsQuickEditSettingsOpen(!isQuickEditSettingsOpen)}
                           >
                             <div className={styles.avatarFrameInner}>
                               {avatarUrl ? (
@@ -4958,7 +4967,7 @@ export default function QueryDataPage() {
             justifyContent: 'center',
             padding: '20px',
           }}
-          onClick={() => setIsWebSourcePanelOpen(false)}
+          role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => setIsWebSourcePanelOpen(false)}
         >
           <div
             style={{
@@ -5099,7 +5108,7 @@ export default function QueryDataPage() {
       {
         isRoleModalOpen && selectedUserForRole && (
           <div className={styles.premiumModalOverlay} onClick={() => setIsRoleModalOpen(false)}>
-            <div className={styles.premiumModalContent} style={{ maxWidth: 500 }} onClick={e => e.stopPropagation()}>
+            <div className={styles.premiumModalContent} role="dialog" aria-modal="true" aria-label="Quản lý vai trò" style={{ maxWidth: 500 }} onClick={e => e.stopPropagation()}>
               <div className={styles.premiumModalHeader}>
                 <h3>Quản lý vai trò: {selectedUserForRole.email}</h3>
                 <button className={styles.premiumModalCloseBtn} onClick={() => setIsRoleModalOpen(false)} title="Đóng">
@@ -5127,7 +5136,7 @@ export default function QueryDataPage() {
                             fontWeight: 600,
                             cursor: 'pointer'
                           }}
-                          onClick={() => {
+                          role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                             const newRoles = selectedUserForRole.roles.filter(x => x !== r);
                             handleChangeRole(selectedUserForRole, newRoles).then(() => {
                               setSelectedUserForRole({ ...selectedUserForRole, roles: newRoles });
@@ -5211,7 +5220,7 @@ export default function QueryDataPage() {
       {
         isLoginHistoryModalOpen && selectedUserForHistory && (
           <div className={styles.premiumModalOverlay} onClick={() => setIsLoginHistoryModalOpen(false)}>
-            <div className={styles.premiumModalContent} onClick={e => e.stopPropagation()}>
+            <div className={styles.premiumModalContent} role="dialog" aria-modal="true" aria-label="Lịch sử đăng nhập" onClick={e => e.stopPropagation()}>
               <div className={styles.premiumModalHeader}>
                 <h3>Lịch sử đăng nhập: {selectedUserForHistory.email}</h3>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

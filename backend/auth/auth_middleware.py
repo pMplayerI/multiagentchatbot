@@ -20,6 +20,7 @@ Cách dùng trong controller:
 """
 
 import logging
+import os
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
@@ -172,3 +173,13 @@ async def require_vllm_ready():
     except Exception as e:
         # Redis lỗi → không chặn request (fail open)
         logger.warning("[VLLM-LOCK] Không kiểm tra được lock Redis: %s", e)
+
+
+async def require_test_pages():
+    """
+    FastAPI Dependency: chỉ mở các trang HTML thử API khi ENABLE_TEST_PAGES=true.
+
+    Mặc định trả 404 để bản triển khai không lộ trang nội bộ.
+    """
+    if os.getenv("ENABLE_TEST_PAGES", "false").strip().lower() != "true":
+        raise HTTPException(status_code=404, detail="Not Found")

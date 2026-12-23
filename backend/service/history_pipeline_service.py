@@ -3,11 +3,11 @@ import math
 import os
 import re
 
-import httpx
 from sqlalchemy import select, desc
 
 from database.setup_postgres import SessionLocal
 from database.table.table_postgres import semantic_history, history_mess
+from service.model_http import post_model
 
 logger = logging.getLogger(__name__)
 
@@ -118,19 +118,15 @@ def _normalize_summary(text: str) -> str:
     return cleaned[:700]
 
 
-async def _get_embedding(text: str) -> list[float] | None:
+async def _get_embedding(text: str, input_type: str = "passage") -> list[float] | None:
     if not text or not BGE_BASE_URL or not BGE_EMBED_PATH:
         return None
 
     url = f"{BGE_BASE_URL}{BGE_EMBED_PATH}"
-    payload = {"texts": [text]}
+    payload = {"texts": [text], "input_type": input_type}
 
     try:
-        async with httpx.AsyncClient(timeout=BGE_TIMEOUT) as client:
-            resp = await client.post(url, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
-        result = data.get("result") or []
+        result = await post_model(url, payload, timeout=BGE_TIMEOUT)
         if not result:
             return None
         return result[0]
@@ -326,7 +322,7 @@ async def build_history_context_with_debug(
 
     # 3) Semantic ranking theo query embedding.
     ranked_semantic = []
-    q_emb = await _get_embedding((user_query or "").strip())
+    q_emb = await _get_embedding((user_query or "").strip(), "query")
     for row in semantic_rows:
         score = _cosine_similarity(q_emb, row.embedding)
         ranked_semantic.append((score, row))

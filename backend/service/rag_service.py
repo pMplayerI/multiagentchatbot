@@ -36,6 +36,9 @@ from service.history_pipeline_service import ingest_semantic_history_turn
 
 logger = logging.getLogger(__name__)
 
+# Giữ tham chiếu tới các task chạy nền cho tới khi xong
+_background_tasks: set = set()
+
 # --- Hằng số ---
 BACKEND_URL = os.getenv("BACKEND_URL")
 
@@ -459,7 +462,7 @@ async def load_file_service():
             collection_name=COLLECTION_NAME,
             scroll_filter=None,
             limit=QDRANT_SCROLL_LIMIT,
-            with_payload=True,
+            with_payload=["path"],  # chỉ cần tên file, không kéo cả nội dung đoạn
             with_vectors=False,
             offset=offset,
         )
@@ -687,7 +690,18 @@ async def delete_sesion_service(db, id: int, user_id: str):
         "result": "ok",
     }
 
-async def rename_sesion_service(db, session_id: int, new_name: str):
+async def _get_owned_session(db, session_id: int, user_id: str):
+    """Trả session thuộc về user, hoặc 404 (không cho biết session của người khác có tồn tại)."""
+    res = await db.execute(
+        select(session).where(session.id == session_id, session.user_id == user_id)
+    )
+    record = res.scalars().first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    return record
+
+
+async def rename_sesion_service(db, session_id: int, new_name: str, user_id: str):
     """
     Đổi tên session RAG.
 
@@ -699,18 +713,14 @@ async def rename_sesion_service(db, session_id: int, new_name: str):
     Output:
         dict: {"status": 200, "result": "ok"}
     """
-    result = await db.execute(select(session).where(session.id == session_id))
-    record = result.scalars().first()
-
-    if not record:
-        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    record = await _get_owned_session(db, session_id, user_id)
 
     record.name = new_name
     record.updated_at = _utc_now()
     await db.commit()
 
     # Invalidate sessions list cache (tên đã thay đổi)
-    await _invalidate_sessions_cache()
+    await _invalidate_sessions_cache(user_id)
 
     return {
         "status": 200,
@@ -718,12 +728,9 @@ async def rename_sesion_service(db, session_id: int, new_name: str):
     }
 
 
-async def add_path_to_session_service(db, session_id: int, file_path: str):
+async def add_path_to_session_service(db, session_id: int, file_path: str, user_id: str):
     """Thêm một file_path vào session."""
-    res = await db.execute(select(session).where(session.id == session_id))
-    s = res.scalars().first()
-    if not s:
-        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    s = await _get_owned_session(db, session_id, user_id)
 
     current_paths = list(s.paths) if s.paths else []
     if file_path not in current_paths:
@@ -732,17 +739,14 @@ async def add_path_to_session_service(db, session_id: int, file_path: str):
         s.updated_at = _utc_now()
         flag_modified(s, "paths")
         await db.commit()
-        await _invalidate_sessions_cache()
+        await _invalidate_sessions_cache(user_id)
 
     return {"status": 200, "result": "ok"}
 
 
-async def remove_path_from_session_service(db, session_id: int, file_path: str):
+async def remove_path_from_session_service(db, session_id: int, file_path: str, user_id: str):
     """Xóa một file_path khỏi session."""
-    res = await db.execute(select(session).where(session.id == session_id))
-    s = res.scalars().first()
-    if not s:
-        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    s = await _get_owned_session(db, session_id, user_id)
 
     if s.paths and file_path in s.paths:
         new_paths = [p for p in s.paths if p != file_path]
@@ -750,22 +754,19 @@ async def remove_path_from_session_service(db, session_id: int, file_path: str):
         s.updated_at = _utc_now()
         flag_modified(s, "paths")
         await db.commit()
-        await _invalidate_sessions_cache()
+        await _invalidate_sessions_cache(user_id)
 
     return {"status": 200, "result": "ok"}
 
 
-async def pin_session_service(db, session_id: int, pin: bool = True):
+async def pin_session_service(db, session_id: int, user_id: str, pin: bool = True):
     """Ghim hoặc bỏ ghim session."""
-    res = await db.execute(select(session).where(session.id == session_id))
-    s = res.scalars().first()
-    if not s:
-        raise HTTPException(status_code=404, detail="Session không tồn tại")
+    s = await _get_owned_session(db, session_id, user_id)
 
     s.is_pinned = pin
     s.updated_at = _utc_now()
     await db.commit()
-    await _invalidate_sessions_cache()
+    await _invalidate_sessions_cache(user_id)
 
     return {"status": 200, "result": "ok"}
 
@@ -1052,7 +1053,12 @@ async def rag_contract_fast_service(request: rag_chat_request, user_id: str):
                     assistant_text=result.get("assistant_response", ""),
                 )
 
-            asyncio.create_task(_ingest_history_background(turn_id_to_pass, actual_session_id))
+            ingest_task = asyncio.create_task(
+                _ingest_history_background(turn_id_to_pass, actual_session_id)
+            )
+            # Event loop chỉ giữ tham chiếu yếu, không giữ lại thì task có thể bị thu hồi giữa chừng
+            _background_tasks.add(ingest_task)
+            ingest_task.add_done_callback(_background_tasks.discard)
 
             # Invalidate cache: sessions list + history cho session này
             try:
@@ -1075,12 +1081,12 @@ async def rag_contract_fast_service(request: rag_chat_request, user_id: str):
             })
 
         except Exception as e:
-            logger.error(f"[SERVICE] Workflow error: {e}")
+            logger.exception("[SERVICE] Workflow error: %s", type(e).__name__)
             await queue.put({
                 "user_id": user_id,
                 "session_id": request.session_id,
                 "title": "Lỗi",
-                "mess": str(e),
+                "mess": "Hệ thống tạm thời không thể xử lý. Vui lòng thử lại.",
                 "end": True,
             })
 

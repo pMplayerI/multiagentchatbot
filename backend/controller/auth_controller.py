@@ -24,6 +24,7 @@ from request.auth_request import (
     RegisterRequest,
     LoginRequest,
     ForgotPasswordRequest,
+    ResetPasswordRequest,
     VerifyEmailConfirmRequest,
     UpdateRolesRequest,
     AddRoleRequest,
@@ -38,6 +39,7 @@ from service.auth_service import (
     logout_service,
     verify_email_confirm_service,
     forgot_password_service,
+    reset_password_service,
     list_accounts_service,
     update_roles_service,
     add_role_to_account_service,
@@ -176,9 +178,19 @@ async def forgot_password(
     request: ForgotPasswordRequest,
     db: Session = Depends(get_db),
 ):
-    """Gửi mật khẩu mới qua email."""
+    """Gửi link đặt lại mật khẩu qua email."""
 
     return await forgot_password_service(request.email, db)
+
+
+@router.post("/reset-password")
+async def reset_password(
+    request: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    """Đặt mật khẩu mới bằng token dùng một lần trong email."""
+
+    return await reset_password_service(request.reset_token, request.new_password, db)
 
 
 @router.post("/logout")

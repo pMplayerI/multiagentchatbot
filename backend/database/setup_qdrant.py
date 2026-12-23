@@ -74,12 +74,14 @@ class QdrantService:
             collection_names = {c.name for c in collections.collections}
 
             if COLLECTION_NAME in collection_names:
+                await self._create_filter_indexes()
                 logger.info("Qdrant: Collection '%s' đã sẵn sàng", COLLECTION_NAME)
                 return
 
             logger.info("Qdrant: Collection '%s' chưa có, đang tạo...", COLLECTION_NAME)
             await self._create_collection()
             await self._create_payload_indexes()
+            await self._create_filter_indexes()
             logger.info("Qdrant: Khởi tạo hoàn tất!")
 
         except Exception as e:
@@ -107,6 +109,21 @@ class QdrantService:
                 memmap_threshold=MEMMAP_THRESHOLD,
             ),
         )
+
+    async def _create_filter_indexes(self):
+        """
+        Tạo index KEYWORD cho các trường mà mọi truy vấn RAG đều lọc hoặc gom nhóm.
+
+        Thiếu index này, Qdrant phải duyệt cả collection ở mỗi truy vấn theo tài liệu.
+        Gọi lại trên collection đã có index thì Qdrant bỏ qua, nên an toàn khi nâng cấp.
+        """
+
+        for field_name in ("path", "heading_group_id"):
+            await self.client.create_payload_index(
+                collection_name=COLLECTION_NAME,
+                field_name=field_name,
+                field_schema=models.PayloadSchemaType.KEYWORD,
+            )
 
     async def _create_payload_indexes(self):
         """

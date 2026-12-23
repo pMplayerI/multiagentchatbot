@@ -1,8 +1,9 @@
 import logging
 import os
+from functools import lru_cache
 from typing import Any
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, Timeout
 from sqlalchemy import select
 
 from database.setup_postgres import SessionLocal
@@ -12,6 +13,9 @@ from database.table.table_postgres import LLMProviderConfig, PromptConfig
 logger = logging.getLogger(__name__)
 
 MODEL_SELECTOR_SEPARATOR = "::"
+# Soạn hợp đồng không stream nên có thể chờ nhiều phút mới có byte đầu tiên
+LLM_READ_TIMEOUT = float(os.getenv("LLM_READ_TIMEOUT_SECONDS", "600"))
+LLM_CONNECT_TIMEOUT = float(os.getenv("LLM_CONNECT_TIMEOUT_SECONDS", "3"))
 PROMPT_CACHE_KEY_PREFIX = "prompt:active:feature"
 PROMPT_CACHE_TTL_SEC = int(os.getenv("PROMPT_CACHE_TTL_SEC", "0"))
 
@@ -382,6 +386,17 @@ async def list_active_llm_model_items() -> list[dict[str, Any]]:
     return items
 
 
+@lru_cache(maxsize=16)
+def _get_llm_client(base_url: str, api_key: str) -> AsyncOpenAI:
+    """Giữ một client cho mỗi cặp địa chỉ và khoá, để không mở lại kết nối ở mỗi câu hỏi."""
+    return AsyncOpenAI(
+        base_url=base_url,
+        api_key=api_key,
+        timeout=Timeout(LLM_READ_TIMEOUT, connect=LLM_CONNECT_TIMEOUT),
+        max_retries=0,
+    )
+
+
 async def resolve_model_runtime(
     model_selector: str | None,
     fallback_model: str | None = None,
@@ -431,7 +446,7 @@ async def resolve_model_runtime(
         api_key = "not-needed"
 
     # Init client
-    client = AsyncOpenAI(base_url=base_url, api_key=api_key)
+    client = _get_llm_client(str(base_url), api_key)
 
     source, source_label = _provider_source(selected_provider.get("provider_type", "openai_compatible"))
     meta = {

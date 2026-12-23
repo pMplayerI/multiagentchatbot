@@ -26,10 +26,12 @@ if ROOT_ENV_PATH.exists():
     load_dotenv(ROOT_ENV_PATH, override=True)
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text, select
+from sqlalchemy.exc import SQLAlchemyError
 
 from env_utils import require_env
 from database.setup_postgres import engine, Base, SessionLocal
@@ -44,6 +46,7 @@ from database.table.table_postgres import (
     TelegramBotConfig, TelegramRecipientConfig,
 )
 from router.router import api_router
+from service.model_http import close_model_http_client
 
 # Cấu hình logging cho toàn bộ module thay vì dùng print
 logger = logging.getLogger(__name__)
@@ -213,6 +216,7 @@ async def lifespan(app: FastAPI):
     await qdrant_service.close()
     await minio_service.close()
     await redis_service.close()
+    await close_model_http_client()
     geoip_service.close()
     logger.info("Backend shutdown completed")
 
@@ -225,6 +229,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+
+@app.exception_handler(SQLAlchemyError)
+@app.exception_handler(ConnectionError)
+@app.exception_handler(TimeoutError)
+async def dependency_unavailable(request: Request, exc: Exception):
+    """Database hoặc dịch vụ phụ thuộc ngừng: trả 503 có thông báo, chi tiết chỉ nằm trong log."""
+    logger.error("[UNAVAILABLE] %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Hệ thống tạm thời không thể xử lý. Vui lòng thử lại."},
+        headers={"Retry-After": "5"},
+    )
+
+
 # Middleware order: trong Starlette, add_middleware cuối cùng = outermost (chạy đầu tiên).
 # IPMonitorMiddleware phải là innermost để response 401 từ nó vẫn đi qua CORSMiddleware.
 # -> Thêm IPMonitorMiddleware TRƯỚC, CORSMiddleware SAU (CORSMiddleware = outermost).
@@ -233,8 +252,8 @@ app = FastAPI(
 app.add_middleware(IPMonitorMiddleware)
 
 # CORS: outermost — bao bọc mọi response kể cả 401 từ IPMonitorMiddleware.
-# Không dùng allow_origins=["*"] vì trình duyệt chặn khi kết hợp credentials=True.
-# Thay vào đó dùng allow_origin_regex để match tất cả origins (kể cả cloudflare tunnel).
+# Cookie đăng nhập đi kèm request nên chỉ nhận origin đã khai. Khi chưa khai
+# CORS_ALLOW_ORIGINS hay FRONTEND_URL thì chỉ cho máy local, để chạy thử.
 if _cors_allow_origins:
     app.add_middleware(
         CORSMiddleware,
@@ -247,7 +266,7 @@ if _cors_allow_origins:
 else:
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r".*",
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

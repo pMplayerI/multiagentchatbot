@@ -56,6 +56,17 @@ export async function forgotPassword(email) {
 }
 
 /**
+ * Đặt mật khẩu mới bằng one-time token trong email.
+ * POST /api/v1/auth/reset-password
+ * @param {string} resetToken
+ * @param {string} newPassword
+ */
+export async function resetPassword(resetToken, newPassword) {
+    const res = await axiosClient.post('/api/v1/auth/reset-password', { reset_token: resetToken, new_password: newPassword });
+    return res.data;
+}
+
+/**
  * Xác thực email bằng one-time token (public endpoint).
  * POST /api/v1/auth/verify-email/confirm
  * @param {string} verificationToken

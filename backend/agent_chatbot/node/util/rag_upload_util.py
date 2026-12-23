@@ -15,6 +15,8 @@ import re
 
 import httpx
 
+from service.model_http import post_model
+
 logger = logging.getLogger(__name__)
 
 # --- Hằng số cấu hình Docling API ---
@@ -331,14 +333,11 @@ async def embed_chunks(chunks):
         "[EMBEDDING] Gọi API: %s | %d chunks", bge_embed_url, len(texts)
     )
 
-    timeout_config = httpx.Timeout(BGE_EMBED_TIMEOUT, connect=10.0)
-
-    async with httpx.AsyncClient(timeout=timeout_config) as client:
-        response = await client.post(bge_embed_url, json={"texts": texts})
-        response.raise_for_status()
-        data = response.json()
-
-    embeddings = data["result"]
+    embeddings = await post_model(
+        bge_embed_url,
+        {"texts": texts, "input_type": "passage"},
+        timeout=httpx.Timeout(BGE_EMBED_TIMEOUT, connect=10.0),
+    )
 
     logger.info(
         "[EMBEDDING] Nhận %d vectors, dim=%d",

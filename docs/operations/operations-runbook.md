@@ -40,6 +40,16 @@ Cập nhật lần cuối: 2026-05-13
 2. Kiểm tra Redis hit ratio và độ trễ DB.
 3. Giảm budget web fetch hoặc tối ưu prompt context.
 
+### 3.5 Dịch vụ rerank hoặc embedding ngừng
+
+1. Rerank ngừng: chat vẫn trả lời theo thứ tự của vector search, lấy tối đa 3 tài liệu. Log có dòng `Rerank không dùng được`.
+2. Embedding hoặc LLM ngừng: người dùng nhận câu "Hệ thống tạm thời không thể xử lý", chi tiết nằm trong log backend.
+3. Thời gian chờ chỉnh bằng `BGE_TIMEOUT_SECONDS` và `RAG_LLM_READ_TIMEOUT_SECONDS`.
+
+### 3.6 Nâng cấp từ bản dùng vector cách cũ
+
+Service embedding nay gộp vector bằng trung bình token và thêm tiền tố `query:`, `passage:` như model yêu cầu. Vector cũ không so được với vector mới, nên cần xoá collection Qdrant rồi upload lại tài liệu.
+
 ## 4. Checklist release vận hành
 
 1. CI pass toàn bộ checks.

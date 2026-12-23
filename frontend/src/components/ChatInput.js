@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import styles from '../styles/ChatInput.module.css';
+import { pressOnEnter } from '../utils/a11y';
 
 const ChatInput = ({ onSendMessage, onUpload, onRemoveAttachment, attachments = [], isLoading, placeholder = "Bạn muốn hỏi gì?", activeMode = "query", onModeChange, flowOption = "fast", onFlowChange, userRoles = [] }) => {
   const [input, setInput] = useState("");
@@ -194,6 +195,7 @@ const ChatInput = ({ onSendMessage, onUpload, onRemoveAttachment, attachments = 
 
       <textarea
         ref={textareaRef}
+        aria-label="Nội dung tin nhắn"
         className={styles.textarea}
         placeholder={
           !canRag && activeMode === 'query' 
@@ -216,6 +218,7 @@ const ChatInput = ({ onSendMessage, onUpload, onRemoveAttachment, attachments = 
           <input
             type="file"
             ref={fileInputRef}
+            aria-label="Chọn tệp đính kèm"
             style={{ display: 'none' }}
             onChange={handleFileChange}
             multiple
@@ -251,7 +254,7 @@ const ChatInput = ({ onSendMessage, onUpload, onRemoveAttachment, attachments = 
                   <div
                     key={tool.id}
                     className={`${styles.navItem} ${tool.disabled ? styles.navItemDisabled : ''}`}
-                    onClick={() => {
+                    role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                       if (isLoading) {
                         return;
                       }
@@ -302,7 +305,7 @@ const ChatInput = ({ onSendMessage, onUpload, onRemoveAttachment, attachments = 
                   <div
                     key={item.id}
                     className={styles.menuItem}
-                    onClick={() => {
+                    role="button" tabIndex={0} onKeyDown={pressOnEnter} onClick={() => {
                       if (isLoading) return;
                       setSelectedFlow(item.id);
                       if (onFlowChange) onFlowChange(item.id);

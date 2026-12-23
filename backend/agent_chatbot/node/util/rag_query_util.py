@@ -26,8 +26,10 @@ from datetime import datetime, timezone
 from urllib.parse import urlparse, urljoin, urlunparse, parse_qsl, urlencode
 
 import httpx
+from openai import Timeout
 from qdrant_client.http import models
 from database.setup_qdrant import qdrant_service, COLLECTION_NAME
+from service.model_http import post_model
 from service.search_broker_service import search_broker_service
 
 logger = logging.getLogger(__name__)
@@ -247,7 +249,10 @@ def _disable_model_thinking_extra_body() -> dict:
 BGE_BASE_URL = os.getenv("BGE_BASE_URL") # Replace if env absent
 BGE_EMBED_PATH = os.getenv("BGE_EMBED_PATH")
 BGE_RERANK_PATH = os.getenv("BGE_RERANK_PATH")
-BGE_TIMEOUT = 2000
+# Điểm thô gán cho mọi đoạn khi dịch vụ rerank hỏng: sigmoid(1.0) = 0,73, vừa qua ngưỡng chọn tài liệu
+RERANK_FALLBACK_SCORE = 1.0
+# Số tài liệu tối đa lấy theo vector search khi rerank hỏng
+RERANK_FALLBACK_PATHS = 3
 
 # Ngưỡng score rerank
 NODE_SEARCH_RERANK_THRESHOLD = 0.2
@@ -703,55 +708,54 @@ def _sigmoid(x: float) -> float:
 async def _get_embedding(query_input: str) -> list[float]:
     """Gọi BGE embedding API để tạo vector embedding từ query."""
     bge_embed_url = f"{BGE_BASE_URL}{BGE_EMBED_PATH}"
-    payload = {"texts": [query_input]}
+    payload = {"texts": [query_input], "input_type": "query"}
 
-    async with httpx.AsyncClient(timeout=BGE_TIMEOUT) as client:
-        resp = await client.post(bge_embed_url, json=payload)
-        resp.raise_for_status()
-        data = resp.json()
-
-    return data["result"][0]
+    return (await post_model(bge_embed_url, payload))[0]
 
 
 async def _rerank_documents(query_input: str, documents: list[str]) -> list[dict]:
     """
     Gọi BGE rerank API để xếp hạng documents theo relevance với query.
     Sử dụng asyncio.gather để chia nhỏ batch rải request song song nhằm tối ưu performance.
+
+    Khi mọi batch đều lỗi: trả documents theo thứ tự đầu vào với score RERANK_FALLBACK_SCORE,
+    để câu trả lời vẫn dựa trên tài liệu do vector search tìm được thay vì mất hết ngữ cảnh.
     """
     # Không chia quá nhỏ để GPU còn gánh được batch
     BATCH_SIZE = 10
     bge_rerank_url = f"{BGE_BASE_URL}{BGE_RERANK_PATH}"
 
-    async def _fetch_rerank_batch(batch_docs: list[str], start_idx: int, client: httpx.AsyncClient) -> list[dict]:
+    async def _fetch_rerank_batch(batch_docs: list[str], start_idx: int) -> list[dict] | None:
         payload = {"query": query_input, "documents": batch_docs}
         try:
-            resp = await client.post(bge_rerank_url, json=payload)
-            resp.raise_for_status()
-            data = resp.json()
-            
+            batch_result = await post_model(bge_rerank_url, payload)
+
             # Khôi phục index thực tế
-            batch_result = data.get("result", [])
             for item in batch_result:
                 item["index"] += start_idx 
             return batch_result
         except Exception as e:
-            logger.error(f"Lỗi khi gọi bge rerank batch: {e}")
-            return []
+            logger.error("Lỗi khi gọi bge rerank batch: %s: %s", type(e).__name__, e)
+            return None
 
     # Chia chunks thành các batch nhỏ
     batches = [documents[i:i + BATCH_SIZE] for i in range(0, len(documents), BATCH_SIZE)]
     
-    async with httpx.AsyncClient(timeout=BGE_TIMEOUT) as client:
-        tasks = []
-        for i, batch in enumerate(batches):
-            start_idx = i * BATCH_SIZE
-            tasks.append(_fetch_rerank_batch(batch, start_idx, client))
-        
-        # Chạy song song tất cả các batch
-        batch_results = await asyncio.gather(*tasks)
+    # Chạy song song tất cả các batch
+    batch_results = await asyncio.gather(*(
+        _fetch_rerank_batch(batch, i * BATCH_SIZE)
+        for i, batch in enumerate(batches)
+    ))
+
+    if batches and all(batch is None for batch in batch_results):
+        logger.warning("Rerank không dùng được, giữ thứ tự của vector search")
+        return [
+            {"index": i, "document": doc, "score": RERANK_FALLBACK_SCORE}
+            for i, doc in enumerate(documents)
+        ]
 
     # Gộp list of lists thành list
-    results = [item for batch in batch_results for item in batch]
+    results = [item for batch in batch_results if batch for item in batch]
     return sorted(results, key=lambda x: x["score"], reverse=True)
 
 
@@ -777,6 +781,7 @@ async def node_search_logic(state: dict) -> dict:
     # 1. Tạo vector embedding từ câu hỏi
     await _push_sse(state, title="Đang tạo vector embedding cho câu hỏi...")
     embedding = await _get_embedding(query)
+    state["query_embedding"] = embedding
 
     # 2. Vector Search_groups trên Qdrant (Limit 30 paths, mỗi path 3 chunks/hits)
     await _push_sse(state, title=f"Đang tìm kiếm vector trong cơ sở dữ liệu (top {QDRANT_LIMIT_PATH} paths)...")
@@ -796,7 +801,12 @@ async def node_search_logic(state: dict) -> dict:
     if session_id > 0:
         try:
             async with SessionLocal() as db:
-                res = await db.execute(select(session.paths).where(session.id == session_id))
+                res = await db.execute(
+                    select(session.paths).where(
+                        session.id == session_id,
+                        session.user_id == str(state.get("user_id", "")),
+                    )
+                )
                 paths_data = res.scalars().first()
                 if paths_data:
                     session_paths = list(paths_data)
@@ -919,7 +929,8 @@ async def node_search_logic(state: dict) -> dict:
     # Sort paths giảm dần theo rerank score
     filtered_paths.sort(key=lambda x: x["score"], reverse=True)
     # Hard-cap số lượng path trả về để đảm bảo không vượt cấu hình top-k
-    filtered_paths = filtered_paths[:QDRANT_LIMIT_PATH]
+    rerank_down = all(r["score"] == RERANK_FALLBACK_SCORE for r in rerank_results)
+    filtered_paths = filtered_paths[:RERANK_FALLBACK_PATHS if rerank_down else QDRANT_LIMIT_PATH]
 
     state["search_results"] = [
         {"path": p["path"], "score": p["score"]} for p in filtered_paths
@@ -1073,9 +1084,11 @@ async def node_seach_with_path_logic(state: dict) -> dict:
         state["context_with_path"] = ""
         return state
 
-    # 1. Tạo embedding cho query (dùng chung cho tất cả paths)
-    await _push_sse(state, title="Đang tạo embedding cho truy vấn chi tiết...")
-    embedding = await _get_embedding(query)
+    # 1. Dùng lại embedding đã tạo ở node_search, chỉ tạo mới khi chưa có
+    embedding = state.get("query_embedding")
+    if not embedding:
+        await _push_sse(state, title="Đang tạo embedding cho truy vấn chi tiết...")
+        embedding = await _get_embedding(query)
 
     # 2. Xử lý song song tất cả paths
     path_names = [os.path.basename(item["path"]) for item in search_results]
@@ -1123,6 +1136,9 @@ async def node_seach_with_path_logic(state: dict) -> dict:
 # =====================================================================
 
 LLM_TEMPERATURE = 0.3
+
+# Hỏi đáp có stream: quá lâu không nhận được chữ nào thì báo lỗi thay vì để người dùng chờ
+RAG_LLM_TIMEOUT = Timeout(_env_float("RAG_LLM_READ_TIMEOUT_SECONDS", 60, minimum=1), connect=3)
 
 # System prompt chuẩn production cho tra cứu hợp đồng / báo giá
 SYSTEM_PROMPT = (
@@ -1260,6 +1276,7 @@ async def node_asisstant_logic(state: dict) -> dict:
     try:
         # Streaming mode: gửi từng token qua SSE queue
         stream = await client.chat.completions.create(
+            timeout=RAG_LLM_TIMEOUT,
             model=resolved_model,
             messages=[
                 {"role": "system", "content": current_system_prompt},
@@ -2141,6 +2158,12 @@ async def _search_urls_with_searxng(
         return [], {"provider": "none", "provider_trace": [], "cache_hit": False, "error": str(e)}
 
 
+async def _reject_internal_target(request: httpx.Request) -> None:
+    """Kiểm từng chặng, vì trang công khai có thể chuyển hướng về địa chỉ nội bộ (SSRF)."""
+    if not await asyncio.to_thread(_is_url_safe, str(request.url)):
+        raise httpx.UnsupportedProtocol("blocked_internal_address", request=request)
+
+
 async def _fetch_url_html(url: str, timeout_sec: float) -> tuple[str, str]:
     timeout = httpx.Timeout(timeout_sec)
     headers = {
@@ -2159,6 +2182,7 @@ async def _fetch_url_html(url: str, timeout_sec: float) -> tuple[str, str]:
                     follow_redirects=True,
                     headers=headers,
                     proxy=proxy_url,
+                    event_hooks={"request": [_reject_internal_target]},
                 ) as client:
                     resp = await client.get(url)
                     resp.raise_for_status()
@@ -2170,6 +2194,8 @@ async def _fetch_url_html(url: str, timeout_sec: float) -> tuple[str, str]:
                     ):
                         return "", content_type
                     return resp.text or "", content_type
+        except httpx.UnsupportedProtocol:
+            raise
         except Exception as e:
             last_err = e
             if attempt >= attempts - 1:
